@@ -34,7 +34,7 @@
             <table class="table table-bordered">
                 <tbody>
                     <tr>
-                        <th style="width:35%;">Student Name</th>
+                        <th style="width:38%;">Student Name</th>
                         <td class="font-weight-bold">{{ payment.student.admin.get_full_name }}</td>
                     </tr>
                     <tr>
@@ -42,8 +42,14 @@
                         <td>{{ payment.student.course.name|default:"—" }}</td>
                     </tr>
                     <tr>
+                        <th>Paid For (Fee Category)</th>
+                        <td>
+                            <span class="badge badge-info p-1 px-2">{{ payment.get_fee_category_display }}</span>
+                        </td>
+                    </tr>
+                    <tr>
                         <th>Fee Item / Term</th>
-                        <td>{{ payment.fee_structure.title|default:"School Fees" }} {% if payment.session %}({{ payment.session }}){% endif %}</td>
+                        <td>{{ payment.fee_structure.title|default:payment.get_fee_category_display }} {% if payment.session %}({{ payment.session }}){% endif %}</td>
                     </tr>
                     <tr>
                         <th>Payment Method</th>
@@ -54,15 +60,24 @@
                         <td class="font-weight-bold" style="font-size:1.15rem;">{{ payment.currency }} {{ payment.amount_paid|floatformat:2 }}</td>
                     </tr>
                     <tr>
-                        <th>Total Expected / Total Paid</th>
-                        <td>{{ payment.currency }} {{ expected|floatformat:2 }} / {{ payment.currency }} {{ total_paid|floatformat:2 }}</td>
+                        <th>{{ payment.get_fee_category_display }} — Expected / Paid</th>
+                        <td>{{ payment.currency }} {{ category_expected|floatformat:2 }} / {{ payment.currency }} {{ category_paid|floatformat:2 }}</td>
                     </tr>
                     <tr>
-                        <th>Balance Remaining</th>
-                        <td class="{% if balance_remaining > 0 %}text-danger font-weight-bold{% else %}text-success font-weight-bold{% endif %}">
-                            {{ payment.currency }} {{ balance_remaining|floatformat:2 }}
+                        <th>{{ payment.get_fee_category_display }} — Balance Remaining</th>
+                        <td class="{% if category_balance > 0 %}text-danger font-weight-bold{% else %}text-success font-weight-bold{% endif %}">
+                            {{ payment.currency }} {{ category_balance|floatformat:2 }}
                         </td>
                     </tr>
+                    {% if expected != category_expected or total_paid != category_paid %}
+                    <tr class="table-light">
+                        <th>Overall Student Account Balance</th>
+                        <td class="{% if balance_remaining > 0 %}text-danger font-weight-bold{% else %}text-success font-weight-bold{% endif %}">
+                            {{ payment.currency }} {{ balance_remaining|floatformat:2 }}
+                            <small class="text-muted">(Expected {{ expected|floatformat:2 }} / Paid {{ total_paid|floatformat:2 }})</small>
+                        </td>
+                    </tr>
+                    {% endif %}
                     {% if payment.notes %}
                     <tr>
                         <th>Notes</th>

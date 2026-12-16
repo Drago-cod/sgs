@@ -22,7 +22,9 @@
                             {% endfor %}
                         </div>
                         <div class="card-footer">
-                            <button type="submit" class="btn btn-primary btn-block">Save Fee Structure</button>
+                            <button type="submit" class="btn btn-primary btn-block">
+                                <i class="fas fa-save mr-1"></i> Save Fee Structure
+                            </button>
                         </div>
                     </form>
                 </div>
@@ -30,8 +32,15 @@
 
             <div class="col-lg-8 mb-3">
                 <div class="card">
-                    <div class="card-header bg-gradient-teal">
+                    <div class="card-header bg-gradient-teal d-flex flex-wrap justify-content-between align-items-center" style="gap:8px;">
                         <h3 class="card-title mb-0"><i class="fas fa-file-invoice-dollar mr-2"></i> Active School Fee Structures</h3>
+                        <form method="get" class="form-inline">
+                            <select name="category" class="form-control form-control-sm" onchange="this.form.submit()">
+                                {% for code, label in category_filters %}
+                                <option value="{{ code }}" {% if selected_category == code %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </form>
                     </div>
                     <div class="card-body table-responsive p-0">
                         <table class="table table-hover mb-0">
@@ -39,6 +48,7 @@
                                 <tr>
                                     <th>Class</th>
                                     <th>Term</th>
+                                    <th>Category</th>
                                     <th>Title</th>
                                     <th>Currency</th>
                                     <th>Amount</th>
@@ -51,6 +61,11 @@
                                 <tr>
                                     <td class="font-weight-bold">{{ fs.course.name }}</td>
                                     <td>{{ fs.session }}</td>
+                                    <td>
+                                        <span class="badge {% if fs.fee_category == 'TUITION' %}badge-primary{% elif fs.fee_category == 'UNIFORM_CLASS' %}badge-info{% elif fs.fee_category == 'UNIFORM_SPORTS' %}badge-success{% elif fs.fee_category == 'DEVELOPMENT' %}badge-warning text-dark{% elif fs.fee_category == 'SPORTS' %}badge-dark{% else %}badge-secondary{% endif %}">
+                                            {{ fs.get_fee_category_display }}
+                                        </span>
+                                    </td>
                                     <td>{{ fs.title }}</td>
                                     <td><span class="badge {% if fs.currency == 'USD' %}badge-success{% else %}badge-info{% endif %}">{{ fs.currency }}</span></td>
                                     <td class="font-weight-bold text-primary">{{ fs.currency }} {{ fs.amount|floatformat:2 }}</td>
@@ -63,7 +78,7 @@
                                     </td>
                                 </tr>
                                 {% empty %}
-                                <tr><td colspan="7" class="text-center py-4 text-muted">No fee structures created yet.</td></tr>
+                                <tr><td colspan="8" class="text-center py-4 text-muted">No fee structures found for this category.</td></tr>
                                 {% endfor %}
                             </tbody>
                         </table>
@@ -74,3 +89,29 @@
     </div>
 </section>
 {% endblock content %}
+
+{% block custom_js %}
+<script>
+$(function () {
+    var defaultTitles = {
+        "TUITION": "Term Tuition & School Fees",
+        "UNIFORM_CLASS": "Class Uniform Fee",
+        "UNIFORM_SPORTS": "Sports Uniform Fee",
+        "DEVELOPMENT": "School Development Fee",
+        "SPORTS": "Sports & Co-Curricular Fee",
+        "OTHER": "Other School Fee"
+    };
+    var knownDefaults = Object.values(defaultTitles);
+    $("#id_fee_category").on("change", function () {
+        var cat = $(this).val();
+        var $title = $("#id_title");
+        var current = ($title.val() || "").trim();
+        if (!current || knownDefaults.indexOf(current) !== -1) {
+            if (defaultTitles[cat]) {
+                $title.val(defaultTitles[cat]);
+            }
+        }
+    });
+});
+</script>
+{% endblock custom_js %}

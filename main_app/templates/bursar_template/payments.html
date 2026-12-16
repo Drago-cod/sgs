@@ -13,6 +13,9 @@
                     <form method="post">
                         {% csrf_token %}
                         <div class="card-body">
+                            <p class="small text-muted mb-3">
+                                Select the student and the specific fee item they are paying for (Tuition, Class Uniform, Sports Uniform, Development, or Sports Fee).
+                            </p>
                             {% for field in form %}
                             <div class="form-group">
                                 {{ field.errors }}
@@ -32,8 +35,20 @@
 
             <div class="col-lg-8 mb-3">
                 <div class="card mb-3">
-                    <div class="card-header bg-gradient-teal">
-                        <h3 class="card-title mb-0"><i class="fas fa-users mr-2"></i> Student Fee Balances</h3>
+                    <div class="card-header bg-gradient-teal d-flex flex-wrap justify-content-between align-items-center" style="gap:8px;">
+                        <h3 class="card-title mb-0">
+                            <i class="fas fa-users mr-2"></i> Student Fee Balances
+                            {% if selected_category != 'ALL' %}
+                            <small class="ml-1">({{ selected_category_label }})</small>
+                            {% endif %}
+                        </h3>
+                        <form method="get" class="form-inline">
+                            <select name="category" class="form-control form-control-sm" onchange="this.form.submit()">
+                                {% for code, label in category_filters %}
+                                <option value="{{ code }}" {% if selected_category == code %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </form>
                     </div>
                     <div class="card-body table-responsive p-0">
                         <table class="table table-hover mb-0">
@@ -71,7 +86,8 @@
                                         {% if row.balance > 0 %}
                                         <button type="button" class="btn btn-xs btn-outline-success js-quick-pay"
                                                 data-student-id="{{ row.student.id }}"
-                                                data-balance="{{ row.balance|floatformat:2 }}">
+                                                data-balance="{{ row.balance|floatformat:2 }}"
+                                                data-category="{{ selected_category }}">
                                             <i class="fas fa-bolt mr-1"></i>Pay
                                         </button>
                                         {% else %}
@@ -88,8 +104,11 @@
                 </div>
 
                 <div class="card">
-                    <div class="card-header bg-gradient-navy">
+                    <div class="card-header bg-gradient-navy d-flex justify-content-between align-items-center">
                         <h3 class="card-title mb-0"><i class="fas fa-history mr-2"></i> Payment Receipts History</h3>
+                        <a href="{% url 'bursar_financial_reports' %}{% if selected_category != 'ALL' %}?category={{ selected_category }}{% endif %}" class="btn btn-xs btn-outline-light">
+                            <i class="fas fa-chart-pie mr-1"></i> View Category Report
+                        </a>
                     </div>
                     <div class="card-body table-responsive p-0">
                         <table class="table table-hover mb-0">
@@ -97,6 +116,7 @@
                                 <tr>
                                     <th>Receipt #</th>
                                     <th>Student</th>
+                                    <th>Paid For</th>
                                     <th>Amount</th>
                                     <th>Method</th>
                                     <th>Date</th>
@@ -108,6 +128,14 @@
                                 <tr>
                                     <td class="font-weight-bold">{{ pay.receipt_number }}</td>
                                     <td>{{ pay.student.admin.get_full_name }}</td>
+                                    <td>
+                                        <span class="badge {% if pay.fee_category == 'TUITION' %}badge-primary{% elif pay.fee_category == 'UNIFORM_CLASS' %}badge-info{% elif pay.fee_category == 'UNIFORM_SPORTS' %}badge-success{% elif pay.fee_category == 'DEVELOPMENT' %}badge-warning text-dark{% elif pay.fee_category == 'SPORTS' %}badge-dark{% else %}badge-secondary{% endif %}">
+                                            {{ pay.get_fee_category_display }}
+                                        </span>
+                                        {% if pay.fee_structure %}
+                                        <div class="small text-muted">{{ pay.fee_structure.title }}</div>
+                                        {% endif %}
+                                    </td>
                                     <td class="font-weight-bold">{{ pay.currency }} {{ pay.amount_paid|floatformat:2 }}</td>
                                     <td>{{ pay.get_payment_method_display }}</td>
                                     <td>{{ pay.payment_date|date:"M d, Y" }}</td>
@@ -118,7 +146,7 @@
                                     </td>
                                 </tr>
                                 {% empty %}
-                                <tr><td colspan="6" class="text-center py-4 text-muted">No receipts yet.</td></tr>
+                                <tr><td colspan="7" class="text-center py-4 text-muted">No receipts found for this filter.</td></tr>
                                 {% endfor %}
                             </tbody>
                         </table>
@@ -131,21 +159,85 @@
 {% endblock content %}
 
 {% block custom_js %}
-{{ fee_structure_currencies|json_script:"fee-structure-currencies" }}
+{{ fee_structures_meta|json_script:"fee-structures-meta" }}
+{{ student_courses|json_script:"student-courses-meta" }}
 <script>
 $(function () {
-    var feeCurrencies = JSON.parse(document.getElementById("fee-structure-currencies").textContent || "{}");
-    $("#id_fee_structure").on("change", function () {
-        var cur = feeCurrencies[$(this).val()];
-        if (cur) {
-            $("#id_currency").val(cur);
+    var feeMeta = JSON.parse(document.getElementById("fee-structures-meta").textContent || "{}");
+    var studentCourses = JSON.parse(document.getElementById("student-courses-meta").textContent || "{}");
+    var $student = $("#id_student");
+    var $category = $("#id_fee_category");
+    var $structure = $("#id_fee_structure");
+    var $currency = $("#id_currency");
+    var $amount = $("#id_amount_paid");
+
+    var allStructureOptions = $structure.find("option").clone();
+
+    function filterFeeStructures() {
+        var selectedCat = $category.val();
+        var selectedStudent = $student.val();
+        var studentCourseId = selectedStudent ? studentCourses[selectedStudent] : "";
+        var currentVal = $structure.val();
+
+        $structure.empty();
+        allStructureOptions.each(function () {
+            var val = $(this).val();
+            if (!val) {
+                $structure.append($(this).clone());
+                return;
+            }
+            var meta = feeMeta[val];
+            if (!meta) {
+                $structure.append($(this).clone());
+                return;
+            }
+            var matchesCat = !selectedCat || meta.category === selectedCat;
+            var matchesCourse = !studentCourseId || meta.course_id === studentCourseId;
+            if (matchesCat && matchesCourse) {
+                $structure.append($(this).clone());
+            }
+        });
+
+        if (currentVal && $structure.find("option[value='" + currentVal + "']").length) {
+            $structure.val(currentVal);
+        } else {
+            var matchingOptions = $structure.find("option[value!='']");
+            if (matchingOptions.length === 1) {
+                $structure.val(matchingOptions.first().val()).trigger("change");
+            } else {
+                $structure.val("");
+            }
+        }
+    }
+
+    $student.on("change", filterFeeStructures);
+    $category.on("change", filterFeeStructures);
+
+    $structure.on("change", function () {
+        var meta = feeMeta[$(this).val()];
+        if (meta) {
+            if (meta.category && $category.val() !== meta.category) {
+                $category.val(meta.category);
+            }
+            if (meta.currency) {
+                $currency.val(meta.currency);
+            }
+            if (!$amount.val()) {
+                $amount.val(meta.amount);
+            }
         }
     });
+
     $(".js-quick-pay").on("click", function () {
         var studentId = $(this).data("student-id");
         var balance = $(this).data("balance");
-        $("#id_student").val(studentId).trigger("change");
-        $("#id_amount_paid").val(balance).focus();
+        var cat = $(this).data("category");
+        $student.val(studentId);
+        if (cat && cat !== "ALL" && cat !== "UNIFORM_ALL") {
+            $category.val(cat);
+        }
+        filterFeeStructures();
+        $amount.val(balance).focus();
         $("html, body").animate({ scrollTop: 0 }, 300);
     });
 });

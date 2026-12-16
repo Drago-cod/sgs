@@ -7,146 +7,298 @@
     .main-sidebar, .main-header, .main-footer, .no-print, .content-header { display: none !important; }
     .content-wrapper { margin-left: 0 !important; background: #fff !important; }
 }
+.cat-pill-btn {
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.3rem 0.8rem;
+}
 </style>
 {% endblock custom_css %}
 
 {% block content %}
 <section class="content">
     <div class="container-fluid">
-        <div class="d-flex justify-content-end mb-3 no-print">
-            <button type="button" onclick="window.print()" class="btn btn-primary btn-sm">
-                <i class="fas fa-print mr-1"></i> Print Financial Report
-            </button>
+        <!-- Specific Report Filter Bar -->
+        <div class="card mb-3 no-print">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center" style="gap:8px;">
+                <h3 class="card-title mb-0"><i class="fas fa-filter mr-2"></i> Specific Financial Report Filters</h3>
+                <button type="button" onclick="window.print()" class="btn btn-primary btn-sm">
+                    <i class="fas fa-print mr-1"></i> Print This Report
+                </button>
+            </div>
+            <div class="card-body">
+                <form method="get" class="row align-items-end">
+                    <div class="col-md-3 col-sm-6 mb-2">
+                        <label class="small font-weight-bold mb-1">Fee Category</label>
+                        <select name="category" class="form-control form-control-sm">
+                            {% for code, label in category_filters %}
+                            <option value="{{ code }}" {% if selected_category == code %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3 col-sm-6 mb-2">
+                        <label class="small font-weight-bold mb-1">Class</label>
+                        <select name="course" class="form-control form-control-sm">
+                            <option value="">All Classes</option>
+                            {% for c in all_courses %}
+                            <option value="{{ c.id }}" {% if selected_course_id == c.id|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2 col-sm-6 mb-2">
+                        <label class="small font-weight-bold mb-1">Term</label>
+                        <select name="session" class="form-control form-control-sm">
+                            <option value="">All Terms</option>
+                            {% for s in all_sessions %}
+                            <option value="{{ s.id }}" {% if selected_session_id == s.id|stringformat:"s" %}selected{% endif %}>{{ s }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2 col-sm-6 mb-2">
+                        <label class="small font-weight-bold mb-1">Currency</label>
+                        <select name="currency" class="form-control form-control-sm">
+                            <option value="ALL" {% if selected_currency == 'ALL' %}selected{% endif %}>All Currencies</option>
+                            <option value="SSP" {% if selected_currency == 'SSP' %}selected{% endif %}>SSP (South Sudanese Pounds)</option>
+                            <option value="USD" {% if selected_currency == 'USD' %}selected{% endif %}>USD (US Dollar)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 col-sm-12 mb-2 d-flex" style="gap:6px;">
+                        <button type="submit" class="btn btn-info btn-sm flex-grow-1">
+                            <i class="fas fa-search mr-1"></i> Generate
+                        </button>
+                        <a href="{% url 'bursar_financial_reports' %}" class="btn btn-outline-secondary btn-sm" title="Reset Filters">
+                            <i class="fas fa-undo"></i>
+                        </a>
+                    </div>
+                </form>
+
+                <div class="d-flex flex-wrap mt-2 pt-2 border-top" style="gap:6px;">
+                    {% for code, label in category_filters %}
+                    <a href="?category={{ code }}{% if selected_course_id %}&course={{ selected_course_id }}{% endif %}{% if selected_session_id %}&session={{ selected_session_id }}{% endif %}{% if selected_currency != 'ALL' %}&currency={{ selected_currency }}{% endif %}"
+                       class="btn cat-pill-btn {% if selected_category == code %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                        {{ label }}
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
         </div>
 
         <div class="card p-4 mb-4">
             {% now "F j, Y" as generated_date %}
-            {% include "main_app/document_header.html" with doc_title="School Financial Summary Report" doc_subtitle="Generated "|add:generated_date %}
+            {% include "main_app/document_header.html" with doc_title=report_title doc_subtitle=report_scope_subtitle|add:" · Generated "|add:generated_date %}
 
-        <div class="row mb-4">
-            <div class="col-md-3 col-6 mb-2">
-                <div class="card p-3 text-center">
-                    <small class="text-muted">Total Expected</small>
-                    <h4 class="font-weight-bold text-primary mb-0">{{ total_expected|floatformat:2 }}</h4>
+            <div class="row mb-4">
+                <div class="col-md-3 col-6 mb-2">
+                    <div class="card p-3 text-center">
+                        <small class="text-muted">Total Expected</small>
+                        <h4 class="font-weight-bold text-primary mb-0">
+                            {% if selected_currency != 'ALL' %}{{ selected_currency }} {% endif %}{{ total_expected|floatformat:2 }}
+                        </h4>
+                    </div>
                 </div>
-            </div>
-            <div class="col-md-3 col-6 mb-2">
-                <div class="card p-3 text-center">
-                    <small class="text-muted">Total Collected</small>
-                    <h4 class="font-weight-bold text-success mb-0">{{ total_collected|floatformat:2 }}</h4>
+                <div class="col-md-3 col-6 mb-2">
+                    <div class="card p-3 text-center">
+                        <small class="text-muted">Total Collected</small>
+                        <h4 class="font-weight-bold text-success mb-0">
+                            {% if selected_currency != 'ALL' %}{{ selected_currency }} {% endif %}{{ total_collected|floatformat:2 }}
+                        </h4>
+                    </div>
                 </div>
-            </div>
-            <div class="col-md-3 col-6 mb-2">
-                <div class="card p-3 text-center">
-                    <small class="text-muted">Outstanding</small>
-                    <h4 class="font-weight-bold text-danger mb-0">{{ total_outstanding|floatformat:2 }}</h4>
+                <div class="col-md-3 col-6 mb-2">
+                    <div class="card p-3 text-center">
+                        <small class="text-muted">Outstanding</small>
+                        <h4 class="font-weight-bold text-danger mb-0">
+                            {% if selected_currency != 'ALL' %}{{ selected_currency }} {% endif %}{{ total_outstanding|floatformat:2 }}
+                        </h4>
+                    </div>
                 </div>
-            </div>
-            <div class="col-md-3 col-6 mb-2">
-                <div class="card p-3 text-center">
-                    <small class="text-muted">Collection Rate</small>
-                    <h4 class="font-weight-bold text-info mb-0">{{ collection_rate }}%</h4>
-                </div>
-            </div>
-        </div>
-
-        <div class="card mb-4">
-            <div class="card-header bg-gradient-navy">
-                <h3 class="card-title mb-0">Collections by Class</h3>
-            </div>
-            <div class="card-body table-responsive p-0">
-                <table class="table table-bordered mb-0">
-                    <thead>
-                        <tr><th>Class</th><th>Students</th><th>Expected</th><th>Collected</th><th>Outstanding</th><th>Rate</th></tr>
-                    </thead>
-                    <tbody>
-                        {% for cr in class_reports %}
-                        <tr>
-                            <td class="font-weight-bold">{{ cr.course.name }}</td>
-                            <td>{{ cr.student_count }}</td>
-                            <td>{{ cr.expected|floatformat:2 }}</td>
-                            <td class="text-success font-weight-bold">{{ cr.collected|floatformat:2 }}</td>
-                            <td class="text-danger">{{ cr.outstanding|floatformat:2 }}</td>
-                            <td>{{ cr.rate }}%</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <div class="row">
-            <div class="col-lg-5 mb-3">
-                <div class="card">
-                    <div class="card-header bg-gradient-teal"><h3 class="card-title mb-0">By Payment Method</h3></div>
-                    <div class="card-body table-responsive p-0">
-                        <table class="table mb-0">
-                            <thead><tr><th>Method</th><th>Transactions</th><th>Total</th></tr></thead>
-                            <tbody>
-                                {% for mb in method_breakdown %}
-                                <tr>
-                                    <td>{{ mb.label }}</td>
-                                    <td>{{ mb.count }}</td>
-                                    <td class="font-weight-bold">{{ mb.total|floatformat:2 }}</td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
+                <div class="col-md-3 col-6 mb-2">
+                    <div class="card p-3 text-center">
+                        <small class="text-muted">Collection Rate</small>
+                        <h4 class="font-weight-bold text-info mb-0">{{ collection_rate }}%</h4>
                     </div>
                 </div>
             </div>
 
-            <div class="col-lg-7 mb-3">
-                <div class="card">
-                    <div class="card-header bg-gradient-amber"><h3 class="card-title mb-0 text-dark">Outstanding Student Balances</h3></div>
-                    <div class="card-body table-responsive p-0">
-                        <table class="table mb-0">
-                            <thead><tr><th>Student</th><th>Class</th><th>Paid</th><th>Balance Due</th></tr></thead>
-                            <tbody>
-                                {% for row in defaulters %}
-                                <tr>
-                                    <td class="font-weight-bold">{{ row.student.admin.get_full_name }}</td>
-                                    <td>{{ row.student.course.name|default:"—" }}</td>
-                                    <td>{{ row.paid|floatformat:2 }}</td>
-                                    <td class="text-danger font-weight-bold">{{ row.balance|floatformat:2 }}</td>
-                                </tr>
-                                {% empty %}
-                                <tr>
-                                    <td colspan="4" class="text-center py-3">
-                                        {% if total_students_count == 0 %}
-                                        <span class="text-muted">No students are registered yet.</span>
-                                        {% elif not has_fee_structures or billed_students_count == 0 %}
-                                        <span class="text-warning font-weight-bold">
-                                            <i class="fas fa-info-circle mr-1"></i>
-                                            No fee structures configured for registered students yet.
-                                        </span>
-                                        <div class="mt-2 no-print">
-                                            <a href="{% url 'bursar_fee_structures' %}" class="btn btn-xs btn-primary">
-                                                Configure Fee Structures
-                                            </a>
-                                        </div>
-                                        {% elif unbilled_students_count > 0 %}
-                                        <span class="text-success font-weight-bold">
-                                            All {{ cleared_students_count }} billed student{{ cleared_students_count|pluralize }} have cleared their fees.
-                                        </span>
-                                        <small class="text-muted d-block mt-1">
-                                            {{ unbilled_students_count }} student{{ unbilled_students_count|pluralize }} are in classes without a fee structure yet.
-                                        </small>
-                                        {% else %}
-                                        <span class="text-success font-weight-bold">
-                                            <i class="fas fa-check-circle mr-1"></i>
-                                            All {{ cleared_students_count }} student{{ cleared_students_count|pluralize }} have cleared their fees.
-                                        </span>
-                                        {% endif %}
-                                    </td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
+            <!-- Collections by Specific Fee Category -->
+            <div class="card mb-4">
+                <div class="card-header bg-gradient-teal d-flex justify-content-between align-items-center">
+                    <h3 class="card-title mb-0"><i class="fas fa-layer-group mr-2"></i> Breakdown by Fee Category</h3>
+                    <small>Click any category to open its dedicated report</small>
+                </div>
+                <div class="card-body table-responsive p-0">
+                    <table class="table table-bordered table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Fee Category</th>
+                                <th>Receipts</th>
+                                <th>Expected</th>
+                                <th>Collected</th>
+                                <th>Outstanding</th>
+                                <th>Rate</th>
+                                <th class="no-print">Specific Report</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for cb in category_breakdown %}
+                            <tr class="{% if selected_category == cb.code %}table-info{% endif %}">
+                                <td class="font-weight-bold">{{ cb.label }}</td>
+                                <td>{{ cb.payment_count }}</td>
+                                <td>{{ cb.expected|floatformat:2 }}</td>
+                                <td class="text-success font-weight-bold">{{ cb.collected|floatformat:2 }}</td>
+                                <td class="text-danger">{{ cb.outstanding|floatformat:2 }}</td>
+                                <td>{{ cb.rate }}%</td>
+                                <td class="no-print">
+                                    <a href="?category={{ cb.code }}{% if selected_course_id %}&course={{ selected_course_id }}{% endif %}{% if selected_session_id %}&session={{ selected_session_id }}{% endif %}{% if selected_currency != 'ALL' %}&currency={{ selected_currency }}{% endif %}"
+                                       class="btn btn-xs {% if selected_category == cb.code %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                                        <i class="fas fa-file-alt mr-1"></i> Open Report
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header bg-gradient-navy">
+                    <h3 class="card-title mb-0">Collections by Class — {{ selected_category_label }}</h3>
+                </div>
+                <div class="card-body table-responsive p-0">
+                    <table class="table table-bordered mb-0">
+                        <thead>
+                            <tr><th>Class</th><th>Students</th><th>Expected</th><th>Collected</th><th>Outstanding</th><th>Rate</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for cr in class_reports %}
+                            <tr>
+                                <td class="font-weight-bold">{{ cr.course.name }}</td>
+                                <td>{{ cr.student_count }}</td>
+                                <td>{{ cr.expected|floatformat:2 }}</td>
+                                <td class="text-success font-weight-bold">{{ cr.collected|floatformat:2 }}</td>
+                                <td class="text-danger">{{ cr.outstanding|floatformat:2 }}</td>
+                                <td>{{ cr.rate }}%</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-lg-5 mb-3">
+                    <div class="card">
+                        <div class="card-header bg-gradient-teal"><h3 class="card-title mb-0">By Payment Method</h3></div>
+                        <div class="card-body table-responsive p-0">
+                            <table class="table mb-0">
+                                <thead><tr><th>Method</th><th>Transactions</th><th>Total</th></tr></thead>
+                                <tbody>
+                                    {% for mb in method_breakdown %}
+                                    <tr>
+                                        <td>{{ mb.label }}</td>
+                                        <td>{{ mb.count }}</td>
+                                        <td class="font-weight-bold">{{ mb.total|floatformat:2 }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-7 mb-3">
+                    <div class="card">
+                        <div class="card-header bg-gradient-amber"><h3 class="card-title mb-0 text-dark">Outstanding Student Balances ({{ selected_category_label }})</h3></div>
+                        <div class="card-body table-responsive p-0">
+                            <table class="table mb-0">
+                                <thead><tr><th>Student</th><th>Class</th><th>Paid</th><th>Balance Due</th></tr></thead>
+                                <tbody>
+                                    {% for row in defaulters %}
+                                    <tr>
+                                        <td class="font-weight-bold">{{ row.student.admin.get_full_name }}</td>
+                                        <td>{{ row.student.course.name|default:"—" }}</td>
+                                        <td>{{ row.paid|floatformat:2 }}</td>
+                                        <td class="text-danger font-weight-bold">{{ row.balance|floatformat:2 }}</td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="4" class="text-center py-3">
+                                            {% if total_students_count == 0 %}
+                                            <span class="text-muted">No students are registered yet.</span>
+                                            {% elif not has_fee_structures or billed_students_count == 0 %}
+                                            <span class="text-warning font-weight-bold">
+                                                <i class="fas fa-info-circle mr-1"></i>
+                                                No fee structures configured for {{ selected_category_label }} yet.
+                                            </span>
+                                            <div class="mt-2 no-print">
+                                                <a href="{% url 'bursar_fee_structures' %}" class="btn btn-xs btn-primary">
+                                                    Configure Fee Structures
+                                                </a>
+                                            </div>
+                                            {% elif unbilled_students_count > 0 %}
+                                            <span class="text-success font-weight-bold">
+                                                All {{ cleared_students_count }} billed student{{ cleared_students_count|pluralize }} have cleared {{ selected_category_label }}.
+                                            </span>
+                                            <small class="text-muted d-block mt-1">
+                                                {{ unbilled_students_count }} student{{ unbilled_students_count|pluralize }} are in classes without a fee structure for this category yet.
+                                            </small>
+                                            {% else %}
+                                            <span class="text-success font-weight-bold">
+                                                <i class="fas fa-check-circle mr-1"></i>
+                                                All {{ cleared_students_count }} student{{ cleared_students_count|pluralize }} have cleared {{ selected_category_label }}.
+                                            </span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
+
+            <!-- Itemized Payment Transactions for This Specific Report -->
+            <div class="card mt-2">
+                <div class="card-header bg-gradient-navy">
+                    <h3 class="card-title mb-0"><i class="fas fa-receipt mr-2"></i> Itemized Receipts — {{ selected_category_label }}</h3>
+                </div>
+                <div class="card-body table-responsive p-0">
+                    <table class="table table-bordered table-sm mb-0">
+                        <thead>
+                            <tr>
+                                <th>Receipt #</th>
+                                <th>Date</th>
+                                <th>Student</th>
+                                <th>Class</th>
+                                <th>Category / Item</th>
+                                <th>Method</th>
+                                <th>Amount Paid</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for pay in filtered_payments %}
+                            <tr>
+                                <td class="font-weight-bold">{{ pay.receipt_number }}</td>
+                                <td>{{ pay.payment_date|date:"M d, Y" }}</td>
+                                <td>{{ pay.student.admin.get_full_name }}</td>
+                                <td>{{ pay.student.course.name|default:"—" }}</td>
+                                <td>
+                                    <strong>{{ pay.get_fee_category_display }}</strong>
+                                    {% if pay.fee_structure %}<span class="text-muted"> — {{ pay.fee_structure.title }}</span>{% endif %}
+                                </td>
+                                <td>{{ pay.get_payment_method_display }}</td>
+                                <td class="font-weight-bold text-success">{{ pay.currency }} {{ pay.amount_paid|floatformat:2 }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="7" class="text-center py-3 text-muted">No payment transactions recorded for {{ selected_category_label }} under these filters.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </div>
     </div>
 </section>

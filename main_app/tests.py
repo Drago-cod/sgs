@@ -656,6 +656,114 @@ class SixUserRolesTests(TestCase):
         self.assertContains(manage_staff, "Mary Akech Mabior")
         self.assertNotContains(manage_staff, "Akech, Mary")
 
+    def test_bursar_categorized_fees_uniforms_development_sports_and_specific_reports(self):
+        self.client.force_login(self.bursar)
+
+        # 1. Finance creates specific fee structures for Tuition, Class Uniform, Sports Uniform, Development, and Sports
+        category_specs = [
+            ("TUITION", "Term 1 Tuition", "USD", "300.00"),
+            ("UNIFORM_CLASS", "Class Uniform Set", "SSP", "45000.00"),
+            ("UNIFORM_SPORTS", "Sports Uniform Kit", "SSP", "25000.00"),
+            ("DEVELOPMENT", "School Development Levy", "SSP", "60000.00"),
+            ("SPORTS", "Annual Sports Fee", "SSP", "15000.00"),
+        ]
+        created_structures = {}
+        for cat, title, currency, amount in category_specs:
+            resp = self.client.post(
+                reverse("bursar_fee_structures"),
+                {
+                    "course": self.course.id,
+                    "session": self.session.id,
+                    "fee_category": cat,
+                    "title": title,
+                    "currency": currency,
+                    "amount": amount,
+                },
+            )
+            self.assertEqual(resp.status_code, 302)
+            fs = FeeStructure.objects.get(title=title)
+            self.assertEqual(fs.fee_category, cat)
+            created_structures[cat] = fs
+
+        # Fee structures page exposes all categories and filters cleanly by specific category
+        class_uni_list = self.client.get(reverse("bursar_fee_structures") + "?category=UNIFORM_CLASS")
+        self.assertEqual(class_uni_list.status_code, 200)
+        self.assertContains(class_uni_list, "Class Uniform Set")
+        self.assertNotContains(class_uni_list, "Sports Uniform Kit")
+
+        # 2. Student pays specifically for Class Uniform and Sports Fee (leaving Sports Uniform & Development unpaid)
+        pay_uniform_resp = self.client.post(
+            reverse("bursar_payments"),
+            {
+                "student": self.student.id,
+                "fee_category": "UNIFORM_CLASS",
+                "fee_structure": created_structures["UNIFORM_CLASS"].id,
+                "currency": "SSP",
+                "amount_paid": "45000.00",
+                "payment_date": "2026-12-16",
+                "payment_method": "CASH",
+            },
+        )
+        self.assertEqual(pay_uniform_resp.status_code, 302)
+        pay_uniform = FeePayment.objects.get(fee_structure=created_structures["UNIFORM_CLASS"])
+        self.assertEqual(pay_uniform.fee_category, "UNIFORM_CLASS")
+
+        pay_sports_resp = self.client.post(
+            reverse("bursar_payments"),
+            {
+                "student": self.student.id,
+                "fee_category": "SPORTS",
+                "fee_structure": created_structures["SPORTS"].id,
+                "currency": "SSP",
+                "amount_paid": "10000.00",
+                "payment_date": "2026-12-16",
+                "payment_method": "MOBILE_MONEY",
+            },
+        )
+        self.assertEqual(pay_sports_resp.status_code, 302)
+        pay_sports = FeePayment.objects.get(fee_structure=created_structures["SPORTS"])
+        self.assertEqual(pay_sports.fee_category, "SPORTS")
+
+        # Official receipt shows the specific paid category and category balance
+        receipt_page = self.client.get(reverse("bursar_receipt", args=[pay_sports.id]))
+        self.assertEqual(receipt_page.status_code, 200)
+        self.assertContains(receipt_page, "Sports Fee")
+        self.assertContains(receipt_page, "SSP 5000.00")  # 15000 - 10000 remaining for Sports Fee
+
+        # 3. Finance pulls SPECIFIC reports (not just general)
+        # a) Class Uniform specific report: Expected 45000, Collected 45000, Outstanding 0
+        rep_class_uni = self.client.get(reverse("bursar_financial_reports") + "?category=UNIFORM_CLASS")
+        self.assertEqual(rep_class_uni.status_code, 200)
+        self.assertEqual(rep_class_uni.context["total_expected"], Decimal("45000.00"))
+        self.assertEqual(rep_class_uni.context["total_collected"], Decimal("45000.00"))
+        self.assertEqual(rep_class_uni.context["total_outstanding"], Decimal("0.00"))
+        self.assertContains(rep_class_uni, "Uniform Fee — Class Uniform — Financial Report")
+        self.assertContains(rep_class_uni, pay_uniform.receipt_number)
+        self.assertNotContains(rep_class_uni, pay_sports.receipt_number)
+
+        # b) Combined Uniform Fees report (Class + Sports Uniform): Expected 70000, Collected 45000, Outstanding 25000
+        rep_all_uni = self.client.get(reverse("bursar_financial_reports") + "?category=UNIFORM_ALL")
+        self.assertEqual(rep_all_uni.status_code, 200)
+        self.assertEqual(rep_all_uni.context["total_expected"], Decimal("70000.00"))
+        self.assertEqual(rep_all_uni.context["total_collected"], Decimal("45000.00"))
+        self.assertEqual(rep_all_uni.context["total_outstanding"], Decimal("25000.00"))
+
+        # c) Development Fee specific report: Expected 60000, Collected 0, Outstanding 60000
+        rep_dev = self.client.get(reverse("bursar_financial_reports") + "?category=DEVELOPMENT")
+        self.assertEqual(rep_dev.status_code, 200)
+        self.assertEqual(rep_dev.context["total_expected"], Decimal("60000.00"))
+        self.assertEqual(rep_dev.context["total_collected"], Decimal("0.00"))
+        self.assertEqual(rep_dev.context["total_outstanding"], Decimal("60000.00"))
+
+        # d) Sports Fee specific report: Expected 15000, Collected 10000, Outstanding 5000
+        rep_sports = self.client.get(reverse("bursar_financial_reports") + "?category=SPORTS")
+        self.assertEqual(rep_sports.status_code, 200)
+        self.assertEqual(rep_sports.context["total_expected"], Decimal("15000.00"))
+        self.assertEqual(rep_sports.context["total_collected"], Decimal("10000.00"))
+        self.assertEqual(rep_sports.context["total_outstanding"], Decimal("5000.00"))
+        self.assertContains(rep_sports, pay_sports.receipt_number)
+        self.assertNotContains(rep_sports, pay_uniform.receipt_number)
+
     def test_notification_center_and_quick_responses_across_roles(self):
         # Student sends feedback and a message to Class Teacher
         fb = FeedbackStudent.objects.create(

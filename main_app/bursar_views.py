@@ -11,6 +11,32 @@ from .forms import BursarForm, FeePaymentForm, FeeStructureForm
 from .models import Bursar, Course, FeePayment, FeeStructure, Session, Student
 
 
+REPORT_CATEGORY_FILTERS = [
+    ("ALL", "All Fee Categories (General Report)"),
+    ("TUITION", "School / Tuition Fees"),
+    ("UNIFORM_ALL", "All Uniform Fees (Class + Sports)"),
+    ("UNIFORM_CLASS", "Uniform Fee — Class Uniform"),
+    ("UNIFORM_SPORTS", "Uniform Fee — Sports Uniform"),
+    ("DEVELOPMENT", "Development Fee"),
+    ("SPORTS", "Sports Fee"),
+    ("OTHER", "Other Fee"),
+]
+
+REPORT_CATEGORY_LABELS = dict(REPORT_CATEGORY_FILTERS)
+VALID_FEE_CATEGORIES = {code for code, _ in FeeStructure.FEE_CATEGORY_CHOICES}
+
+
+def _resolve_category_codes(category_filter):
+    """Translate a report/page category filter key into FeeStructure category codes or None."""
+    if not category_filter or category_filter == "ALL":
+        return None
+    if category_filter == "UNIFORM_ALL":
+        return list(FeeStructure.UNIFORM_SUBCATEGORIES)
+    if category_filter in VALID_FEE_CATEGORIES:
+        return [category_filter]
+    return None
+
+
 def _generate_receipt_number():
     year = timezone.localdate().year
     prefix = f"JASS-{year}-"
@@ -21,29 +47,56 @@ def _generate_receipt_number():
     return candidate
 
 
-def _compute_student_fee_ledger():
-    """Return list of per-student fee summary dicts and overall financial totals."""
+def _compute_student_fee_ledger(
+    category_filter=None,
+    course_id=None,
+    session_id=None,
+    currency=None,
+):
+    """Return per-student fee summary dicts and totals, optionally filtered by fee category, class, term, or currency."""
+    category_codes = _resolve_category_codes(category_filter)
+
+    structures_qs = FeeStructure.objects.select_related("course", "session")
+    payments_qs = FeePayment.objects.select_related(
+        "student__admin", "student__course", "fee_structure", "session", "recorded_by"
+    )
+    students_qs = Student.objects.select_related("admin", "course", "session").order_by(
+        "course__name", "admin__first_name", "admin__last_name", "admin__third_name"
+    )
+
+    if category_codes:
+        structures_qs = structures_qs.filter(fee_category__in=category_codes)
+        payments_qs = payments_qs.filter(fee_category__in=category_codes)
+    if course_id:
+        structures_qs = structures_qs.filter(course_id=course_id)
+        payments_qs = payments_qs.filter(student__course_id=course_id)
+        students_qs = students_qs.filter(course_id=course_id)
+    if session_id:
+        structures_qs = structures_qs.filter(session_id=session_id)
+        payments_qs = payments_qs.filter(session_id=session_id)
+    if currency in ("SSP", "USD"):
+        structures_qs = structures_qs.filter(currency=currency)
+        payments_qs = payments_qs.filter(currency=currency)
+
     structures_by_course = {}
-    for fs in FeeStructure.objects.select_related("course", "session"):
+    for fs in structures_qs:
         structures_by_course.setdefault(fs.course_id, Decimal("0.00"))
         structures_by_course[fs.course_id] += fs.amount
 
     payments_by_student = {}
-    for row in FeePayment.objects.values("student_id").annotate(total=Sum("amount_paid")):
+    for row in payments_qs.values("student_id").annotate(total=Sum("amount_paid")):
         payments_by_student[row["student_id"]] = row["total"] or Decimal("0.00")
 
     ledger = []
     total_expected = Decimal("0.00")
     total_collected = Decimal("0.00")
 
-    for student in Student.objects.select_related("admin", "course", "session").order_by(
-        "course__name", "admin__first_name", "admin__last_name", "admin__third_name"
-    ):
+    for student in students_qs:
         expected = structures_by_course.get(student.course_id, Decimal("0.00"))
         paid = payments_by_student.get(student.id, Decimal("0.00"))
         balance = max(Decimal("0.00"), expected - paid)
         if expected <= 0:
-            status = "NO_FEE_SET"
+            status = "PAID" if paid > 0 else "NO_FEE_SET"
         elif balance == 0:
             status = "PAID"
         elif paid > 0:
@@ -73,7 +126,32 @@ def _compute_student_fee_ledger():
         "total_collected": total_collected,
         "total_outstanding": total_outstanding,
         "collection_rate": collection_rate,
+        "structures_qs": structures_qs,
+        "payments_qs": payments_qs,
     }
+
+
+def _compute_category_breakdown(course_id=None, session_id=None, currency=None):
+    """Build financial totals per specific fee category (Tuition, Class Uniform, Sports Uniform, Development, Sports, Other)."""
+    rows = []
+    for code, label in FeeStructure.FEE_CATEGORY_CHOICES:
+        cat_summary = _compute_student_fee_ledger(
+            category_filter=code,
+            course_id=course_id,
+            session_id=session_id,
+            currency=currency,
+        )
+        rows.append({
+            "code": code,
+            "label": label,
+            "expected": cat_summary["total_expected"],
+            "collected": cat_summary["total_collected"],
+            "outstanding": cat_summary["total_outstanding"],
+            "rate": cat_summary["collection_rate"],
+            "payment_count": cat_summary["payments_qs"].count(),
+            "structure_count": cat_summary["structures_qs"].count(),
+        })
+    return rows
 
 
 def bursar_home(request):
@@ -93,6 +171,8 @@ def bursar_home(request):
         )
         method_totals.append({"code": code, "label": label, "amount": float(amt)})
 
+    category_breakdown = _compute_category_breakdown()
+
     paid_students = sum(1 for row in summary["ledger"] if row["status"] == "PAID")
     partial_students = sum(1 for row in summary["ledger"] if row["status"] == "PARTIAL")
     unpaid_students = sum(1 for row in summary["ledger"] if row["status"] == "UNPAID")
@@ -109,6 +189,7 @@ def bursar_home(request):
         "total_receipts": FeePayment.objects.count(),
         "recent_payments": recent_payments,
         "method_totals": method_totals,
+        "category_breakdown": category_breakdown,
     }
     return render(request, "bursar_template/home_content.html", context)
 
@@ -120,16 +201,24 @@ def bursar_fee_structures(request):
             fs = form.save()
             messages.success(
                 request,
-                f"Fee structure '{fs.title}' ({fs.currency} {fs.amount}) for {fs.course.name} saved.",
+                f"Fee structure '{fs.title}' [{fs.get_fee_category_display()}] "
+                f"({fs.currency} {fs.amount}) for {fs.course.name} saved.",
             )
             return redirect("bursar_fee_structures")
         messages.error(request, "Please correct the errors in the fee structure form.")
 
+    selected_category = request.GET.get("category", "ALL")
     structures = FeeStructure.objects.select_related("course", "session").all()
+    cat_codes = _resolve_category_codes(selected_category)
+    if cat_codes:
+        structures = structures.filter(fee_category__in=cat_codes)
+
     context = {
         "page_title": "School Fee Structures",
         "form": form,
         "structures": structures,
+        "category_filters": REPORT_CATEGORY_FILTERS,
+        "selected_category": selected_category,
     }
     return render(request, "bursar_template/fee_structures.html", context)
 
@@ -143,6 +232,7 @@ def bursar_delete_fee_structure(request, fee_id):
 
 
 def bursar_payments(request):
+    selected_category = request.GET.get("category", "ALL")
     form = FeePaymentForm(
         request.POST or None,
         initial={"payment_date": timezone.localdate()},
@@ -152,6 +242,10 @@ def bursar_payments(request):
             payment = form.save(commit=False)
             payment.receipt_number = _generate_receipt_number()
             payment.recorded_by = request.user
+            if payment.fee_structure:
+                payment.fee_category = payment.fee_structure.fee_category
+            elif not payment.fee_category:
+                payment.fee_category = "TUITION"
             if not payment.currency:
                 payment.currency = payment.fee_structure.currency if payment.fee_structure else "SSP"
             if not payment.session and payment.fee_structure:
@@ -161,24 +255,38 @@ def bursar_payments(request):
             payment.save()
             messages.success(
                 request,
-                f"Payment recorded! Receipt #{payment.receipt_number} issued for {payment.student.admin.get_full_name()}.",
+                f"Payment recorded for {payment.get_fee_category_display()}! "
+                f"Receipt #{payment.receipt_number} issued for {payment.student.admin.get_full_name()}.",
             )
             return redirect("bursar_receipt", payment_id=payment.id)
         messages.error(request, "Please fix the errors in the payment form.")
 
-    summary = _compute_student_fee_ledger()
-    payments = FeePayment.objects.select_related(
-        "student__admin", "student__course", "fee_structure", "recorded_by"
-    )[:50]
-    fee_structure_currencies = {
-        str(fs.id): fs.currency for fs in FeeStructure.objects.only("id", "currency")
+    summary = _compute_student_fee_ledger(category_filter=selected_category)
+    payments = summary["payments_qs"][:50]
+    fee_structures_meta = {
+        str(fs.id): {
+            "course_id": str(fs.course_id),
+            "category": fs.fee_category,
+            "currency": fs.currency,
+            "amount": f"{fs.amount:.2f}",
+            "title": fs.title,
+        }
+        for fs in FeeStructure.objects.only("id", "course_id", "fee_category", "currency", "amount", "title")
+    }
+    student_courses = {
+        str(st.id): str(st.course_id or "")
+        for st in Student.objects.only("id", "course_id")
     }
     context = {
         "page_title": "Fee Payments & Student Balances",
         "form": form,
         "ledger": summary["ledger"],
         "payments": payments,
-        "fee_structure_currencies": fee_structure_currencies,
+        "fee_structures_meta": fee_structures_meta,
+        "student_courses": student_courses,
+        "category_filters": REPORT_CATEGORY_FILTERS,
+        "selected_category": selected_category,
+        "selected_category_label": REPORT_CATEGORY_LABELS.get(selected_category, "All Fee Categories"),
     }
     return render(request, "bursar_template/payments.html", context)
 
@@ -190,6 +298,29 @@ def bursar_receipt(request, payment_id):
         ),
         id=payment_id,
     )
+    # Specific category / item balance for what the student paid for
+    cat_expected_qs = FeeStructure.objects.filter(
+        course=payment.student.course,
+        fee_category=payment.fee_category,
+        currency=payment.currency,
+    )
+    if payment.session_id:
+        session_scoped = cat_expected_qs.filter(session_id=payment.session_id)
+        if session_scoped.exists():
+            cat_expected_qs = session_scoped
+    category_expected = cat_expected_qs.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+
+    cat_paid_qs = FeePayment.objects.filter(
+        student=payment.student,
+        fee_category=payment.fee_category,
+        currency=payment.currency,
+    )
+    if payment.session_id:
+        cat_paid_qs = cat_paid_qs.filter(session_id=payment.session_id)
+    category_paid = cat_paid_qs.aggregate(total=Sum("amount_paid"))["total"] or Decimal("0.00")
+    category_balance = max(Decimal("0.00"), category_expected - category_paid)
+
+    # Overall student account balance (preserved for full context)
     expected = (
         FeeStructure.objects.filter(course=payment.student.course).aggregate(
             total=Sum("amount")
@@ -206,6 +337,9 @@ def bursar_receipt(request, payment_id):
     context = {
         "page_title": f"Official Receipt #{payment.receipt_number}",
         "payment": payment,
+        "category_expected": category_expected,
+        "category_paid": category_paid,
+        "category_balance": category_balance,
         "expected": expected,
         "total_paid": total_paid,
         "balance_remaining": balance_remaining,
@@ -214,9 +348,33 @@ def bursar_receipt(request, payment_id):
 
 
 def bursar_financial_reports(request):
-    summary = _compute_student_fee_ledger()
+    selected_category = request.GET.get("category", "ALL")
+    if selected_category not in REPORT_CATEGORY_LABELS:
+        selected_category = "ALL"
+
+    selected_course_id = request.GET.get("course", "").strip()
+    selected_session_id = request.GET.get("session", "").strip()
+    selected_currency = request.GET.get("currency", "ALL").strip().upper()
+    if selected_currency not in ("ALL", "SSP", "USD"):
+        selected_currency = "ALL"
+
+    course_id_int = int(selected_course_id) if selected_course_id.isdigit() else None
+    session_id_int = int(selected_session_id) if selected_session_id.isdigit() else None
+    currency_param = selected_currency if selected_currency in ("SSP", "USD") else None
+
+    summary = _compute_student_fee_ledger(
+        category_filter=selected_category,
+        course_id=course_id_int,
+        session_id=session_id_int,
+        currency=currency_param,
+    )
+
+    courses_qs = Course.objects.all()
+    if course_id_int:
+        courses_qs = courses_qs.filter(id=course_id_int)
+
     class_reports = []
-    for course in Course.objects.all():
+    for course in courses_qs:
         rows = [r for r in summary["ledger"] if r["student"].course_id == course.id]
         exp = sum((r["expected"] for r in rows), Decimal("0.00"))
         col = sum((r["paid"] for r in rows), Decimal("0.00"))
@@ -231,35 +389,71 @@ def bursar_financial_reports(request):
             "rate": rate,
         })
 
+    filtered_payments_qs = summary["payments_qs"]
     method_breakdown = []
     for code, label in FeePayment.PAYMENT_METHODS:
-        qs = FeePayment.objects.filter(payment_method=code)
+        qs = filtered_payments_qs.filter(payment_method=code)
         method_breakdown.append({
             "label": label,
             "count": qs.count(),
             "total": qs.aggregate(total=Sum("amount_paid"))["total"] or Decimal("0.00"),
         })
 
+    category_breakdown = _compute_category_breakdown(
+        course_id=course_id_int,
+        session_id=session_id_int,
+        currency=currency_param,
+    )
+
     defaulters = [r for r in summary["ledger"] if r["balance"] > 0]
     billed_students_count = sum(1 for r in summary["ledger"] if r["expected"] > 0)
     unbilled_students_count = sum(1 for r in summary["ledger"] if r["expected"] <= 0)
     cleared_students_count = sum(1 for r in summary["ledger"] if r["status"] == "PAID")
 
+    selected_course_obj = Course.objects.filter(id=course_id_int).first() if course_id_int else None
+    selected_session_obj = Session.objects.filter(id=session_id_int).first() if session_id_int else None
+
+    if selected_category == "ALL":
+        report_title = "School Financial Summary Report"
+    else:
+        report_title = f"{REPORT_CATEGORY_LABELS[selected_category]} — Financial Report"
+
+    subtitle_parts = [f"Category: {REPORT_CATEGORY_LABELS[selected_category]}"]
+    if selected_course_obj:
+        subtitle_parts.append(f"Class: {selected_course_obj.name}")
+    if selected_session_obj:
+        subtitle_parts.append(f"Term: {selected_session_obj}")
+    if currency_param:
+        subtitle_parts.append(f"Currency: {currency_param}")
+    report_scope_subtitle = " · ".join(subtitle_parts)
+
     context = {
         "page_title": "Financial Reports",
         "generated_at": timezone.now(),
+        "report_title": report_title,
+        "report_scope_subtitle": report_scope_subtitle,
         "total_expected": summary["total_expected"],
         "total_collected": summary["total_collected"],
         "total_outstanding": summary["total_outstanding"],
         "collection_rate": summary["collection_rate"],
         "class_reports": class_reports,
+        "category_breakdown": category_breakdown,
         "method_breakdown": method_breakdown,
         "defaulters": defaulters,
-        "has_fee_structures": FeeStructure.objects.exists(),
+        "filtered_payments": filtered_payments_qs[:100],
+        "has_fee_structures": summary["structures_qs"].exists(),
         "total_students_count": len(summary["ledger"]),
         "billed_students_count": billed_students_count,
         "unbilled_students_count": unbilled_students_count,
         "cleared_students_count": cleared_students_count,
+        "category_filters": REPORT_CATEGORY_FILTERS,
+        "selected_category": selected_category,
+        "selected_category_label": REPORT_CATEGORY_LABELS[selected_category],
+        "all_courses": Course.objects.all(),
+        "all_sessions": Session.objects.all(),
+        "selected_course_id": selected_course_id,
+        "selected_session_id": selected_session_id,
+        "selected_currency": selected_currency,
     }
     return render(request, "bursar_template/financial_reports.html", context)
 

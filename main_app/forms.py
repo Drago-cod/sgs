@@ -478,10 +478,20 @@ class StudentWelfareForm(FormSettings):
 class FeeStructureForm(FormSettings):
     class Meta:
         model = FeeStructure
-        fields = ['course', 'session', 'title', 'currency', 'amount', 'due_date', 'description']
+        fields = [
+            'course',
+            'session',
+            'fee_category',
+            'title',
+            'currency',
+            'amount',
+            'due_date',
+            'description',
+        ]
         labels = {
             'course': 'Class',
             'session': 'Term',
+            'fee_category': 'Fee Category',
             'currency': 'Currency',
         }
         widgets = {
@@ -491,8 +501,13 @@ class FeeStructureForm(FormSettings):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields['fee_category'].choices = FeeStructure.FEE_CATEGORY_CHOICES
+        self.fields['fee_category'].required = False
         self.fields['currency'].choices = FeeStructure.CURRENCY_CHOICES
         self.fields['currency'].required = False
+
+    def clean_fee_category(self):
+        return self.cleaned_data.get('fee_category') or 'TUITION'
 
     def clean_currency(self):
         return self.cleaned_data.get('currency') or 'SSP'
@@ -503,6 +518,7 @@ class FeePaymentForm(FormSettings):
         model = FeePayment
         fields = [
             'student',
+            'fee_category',
             'fee_structure',
             'currency',
             'amount_paid',
@@ -512,6 +528,8 @@ class FeePaymentForm(FormSettings):
             'notes',
         ]
         labels = {
+            'fee_category': 'Paying For (Fee Category)',
+            'fee_structure': 'Fee Structure Item',
             'currency': 'Currency',
         }
         widgets = {
@@ -521,8 +539,14 @@ class FeePaymentForm(FormSettings):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields['fee_category'].choices = FeeStructure.FEE_CATEGORY_CHOICES
+        self.fields['fee_category'].required = False
+        self.fields['fee_structure'].empty_label = "— Select specific fee structure (recommended) —"
         self.fields['currency'].choices = FeeStructure.CURRENCY_CHOICES
         self.fields['currency'].required = False
+
+    def clean_fee_category(self):
+        return self.cleaned_data.get('fee_category') or 'TUITION'
 
     def clean_currency(self):
         currency = self.cleaned_data.get('currency')
@@ -532,6 +556,15 @@ class FeePaymentForm(FormSettings):
         if fee_structure:
             return fee_structure.currency
         return 'SSP'
+
+    def clean(self):
+        cleaned = super().clean()
+        fee_structure = cleaned.get('fee_structure')
+        if fee_structure:
+            cleaned['fee_category'] = fee_structure.fee_category
+            if not self.data.get('currency'):
+                cleaned['currency'] = fee_structure.currency
+        return cleaned
 
 
 class TeacherPerformanceFeedbackForm(FormSettings):

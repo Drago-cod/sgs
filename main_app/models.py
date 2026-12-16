@@ -738,9 +738,21 @@ class FeeStructure(models.Model):
         ("SSP", "SSP (South Sudanese Pounds)"),
         ("USD", "USD (US Dollar)"),
     )
+    FEE_CATEGORY_CHOICES = (
+        ("TUITION", "School / Tuition Fees"),
+        ("UNIFORM_CLASS", "Uniform Fee — Class Uniform"),
+        ("UNIFORM_SPORTS", "Uniform Fee — Sports Uniform"),
+        ("DEVELOPMENT", "Development Fee"),
+        ("SPORTS", "Sports Fee"),
+        ("OTHER", "Other Fee"),
+    )
+    UNIFORM_SUBCATEGORIES = ("UNIFORM_CLASS", "UNIFORM_SPORTS")
 
     course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="fee_structures")
     session = models.ForeignKey(Session, on_delete=models.CASCADE, related_name="fee_structures")
+    fee_category = models.CharField(
+        max_length=25, choices=FEE_CATEGORY_CHOICES, default="TUITION"
+    )
     title = models.CharField(max_length=150, default="Term Tuition & School Fees")
     currency = models.CharField(max_length=5, choices=CURRENCY_CHOICES, default="SSP")
     amount = models.DecimalField(max_digits=12, decimal_places=2)
@@ -753,7 +765,7 @@ class FeeStructure(models.Model):
         ordering = ["-created_at"]
 
     def __str__(self):
-        return f"{self.course.name} - {self.title} ({self.currency} {self.amount})"
+        return f"{self.course.name} — {self.get_fee_category_display()}: {self.title} ({self.currency} {self.amount})"
 
 
 class FeePayment(models.Model):
@@ -764,10 +776,14 @@ class FeePayment(models.Model):
         ("CHEQUE", "Cheque"),
     )
     CURRENCY_CHOICES = FeeStructure.CURRENCY_CHOICES
+    FEE_CATEGORY_CHOICES = FeeStructure.FEE_CATEGORY_CHOICES
 
     student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name="fee_payments")
     fee_structure = models.ForeignKey(
         FeeStructure, null=True, blank=True, on_delete=models.SET_NULL, related_name="payments")
+    fee_category = models.CharField(
+        max_length=25, choices=FEE_CATEGORY_CHOICES, default="TUITION"
+    )
     session = models.ForeignKey(Session, null=True, blank=True, on_delete=models.SET_NULL)
     currency = models.CharField(max_length=5, choices=CURRENCY_CHOICES, default="SSP")
     amount_paid = models.DecimalField(max_digits=12, decimal_places=2)
@@ -784,8 +800,16 @@ class FeePayment(models.Model):
     class Meta:
         ordering = ["-payment_date", "-created_at"]
 
+    def save(self, *args, **kwargs):
+        if self.fee_structure_id and self.fee_structure:
+            self.fee_category = self.fee_structure.fee_category
+        super().save(*args, **kwargs)
+
     def __str__(self):
-        return f"Receipt {self.receipt_number} - {self.student} ({self.currency} {self.amount_paid})"
+        return (
+            f"Receipt {self.receipt_number} - {self.student} "
+            f"[{self.get_fee_category_display()}] ({self.currency} {self.amount_paid})"
+        )
 
 
 class TeacherPerformanceFeedback(models.Model):
