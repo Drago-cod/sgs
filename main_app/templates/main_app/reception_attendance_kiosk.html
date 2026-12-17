@@ -81,6 +81,45 @@
       50%  { box-shadow: 0 0 0 6px rgba(20, 184, 166, 0.18); border-color: #14B8A6; }
       100% { box-shadow: 0 0 0 0 rgba(20, 184, 166, 0); }
     }
+    /* JASS EVE-Style Floating Robot Mascot Animations */
+    @keyframes eveLevitate {
+      0%, 100% { transform: translateY(0px); }
+      50%      { transform: translateY(-9px); }
+    }
+    @keyframes eveShadowPulse {
+      0%, 100% { transform: scaleX(1) scaleY(1); opacity: 0.42; }
+      50%      { transform: scaleX(0.76) scaleY(0.76); opacity: 0.22; }
+    }
+    @keyframes eveHeadTilt {
+      0%, 100% { transform: rotate(-2deg); }
+      50%      { transform: rotate(3.2deg); }
+    }
+    @keyframes eveArmLeftSway {
+      0%, 100% { transform: rotate(0deg) translateY(0px); }
+      50%      { transform: rotate(4.5deg) translateY(2px); }
+    }
+    @keyframes eveArmRightIdle {
+      0%, 100% { transform: rotate(0deg) translateY(0px); }
+      50%      { transform: rotate(-5deg) translateY(-3px); }
+    }
+    @keyframes eveArmRightWave {
+      0%, 100% { transform: rotate(-6deg) translateY(-4px); }
+      25%      { transform: rotate(-24deg) translateY(-10px); }
+      50%      { transform: rotate(-8deg) translateY(-6px); }
+      75%      { transform: rotate(-22deg) translateY(-9px); }
+    }
+    @keyframes eveEyeBlink {
+      0%, 44%, 48%, 92%, 96%, 100% { transform: scaleY(1); }
+      46%, 94% { transform: scaleY(0.12); }
+    }
+    @keyframes eveEyeScan {
+      0%, 100% { transform: translateX(-3px); }
+      50%      { transform: translateX(3px); }
+    }
+    @keyframes eveChestHalo {
+      0%, 100% { opacity: 0.45; }
+      50%      { opacity: 0.95; }
+    }
 
     body {
       min-height: 100vh;
@@ -423,26 +462,102 @@
       border-color: rgba(45, 212, 191, 0.28) !important;
     }
     .ai-concierge-header {
-      background: linear-gradient(135deg, #14243A 0%, #1D3557 58%, #0F766E 100%);
+      background: radial-gradient(circle at 22% 50%, #2C3643 0%, #1C242F 54%, #131B26 100%);
       color: #FFFFFF;
-      padding: 14px 18px;
+      padding: 12px 18px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
+      position: relative;
+      overflow: hidden;
     }
-    .ai-avatar-badge {
-      width: 42px;
-      height: 42px;
-      border-radius: 14px;
-      background: linear-gradient(135deg, #14B8A6, #0D9488);
-      color: #FFFFFF;
+    .ai-concierge-header::before {
+      content: "";
+      position: absolute;
+      width: 180px;
+      height: 180px;
+      left: -24px;
+      top: -40px;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.18), transparent 70%);
+      pointer-events: none;
+    }
+    .eve-stage-wrap {
+      width: 82px;
+      height: 92px;
+      flex-shrink: 0;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.15rem;
-      flex-shrink: 0;
-      animation: aiGlowRing 3.2s ease-in-out infinite;
+      position: relative;
+      z-index: 1;
+      cursor: pointer;
+    }
+    .eve-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.35));
+    }
+    .eve-float-group {
+      animation: eveLevitate 3.4s ease-in-out infinite;
+    }
+    .eve-shadow {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: eveShadowPulse 3.4s ease-in-out infinite;
+    }
+    .eve-head-group {
+      transform-box: fill-box;
+      transform-origin: 50% 82%;
+      animation: eveHeadTilt 5.2s ease-in-out infinite;
+    }
+    .eve-arm-left {
+      transform-box: fill-box;
+      transform-origin: 60% 15%;
+      animation: eveArmLeftSway 3.6s ease-in-out infinite;
+    }
+    .eve-arm-right {
+      transform-box: fill-box;
+      transform-origin: 35% 18%;
+      animation: eveArmRightIdle 3.2s ease-in-out infinite;
+    }
+    .eve-eyes-group {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: eveEyeBlink 4.8s ease-in-out infinite;
+    }
+    .eve-chest-glow {
+      animation: eveChestHalo 3s ease-in-out infinite;
+    }
+
+    /* Live Interactive Mascot Mood States */
+    .jass-eve-mascot.state-thinking .eve-eyes-group {
+      animation: eveEyeScan 0.9s ease-in-out infinite;
+    }
+    .jass-eve-mascot.state-speaking .eve-arm-right,
+    .jass-eve-mascot.state-happy .eve-arm-right,
+    .jass-eve-mascot:hover .eve-arm-right {
+      animation: eveArmRightWave 1.15s ease-in-out infinite;
+    }
+    .jass-eve-mascot.state-listening .eve-float-group {
+      animation: eveLevitate 1.8s ease-in-out infinite;
+    }
+    .jass-eve-mascot.state-listening .eve-eyes-led {
+      fill: #2DD4BF;
+    }
+    .jass-eve-mascot.state-thinking .eve-eyes-led {
+      fill: #7DD3FC;
+    }
+
+    /* Mini Glossy Head Avatar inside Chat Bubbles */
+    .ai-msg-mini-avatar.bot-eve-mini {
+      width: 32px;
+      height: 32px;
+      background: #1C242F !important;
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      padding: 2px;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.22);
     }
     .ai-online-pill {
       display: inline-flex;
@@ -664,27 +779,49 @@
     }
     .ai-send-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
-    /* Floating Quick Jump / Live Concierge Pill */
+    /* Floating Interactive Hovering JASS Robot Launcher */
     .ai-floating-fab {
       position: fixed;
-      right: 22px;
-      bottom: 22px;
+      right: 18px;
+      bottom: 14px;
       z-index: 1040;
       display: inline-flex;
-      align-items: center;
-      gap: 9px;
-      padding: 11px 18px;
-      border-radius: 999px;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      padding: 0;
       border: none;
-      background: linear-gradient(135deg, #14243A 0%, #0F766E 100%);
-      color: #FFFFFF;
-      font-size: 0.84rem;
-      font-weight: 700;
+      background: transparent;
       cursor: pointer;
-      animation: aiGlowRing 3.4s ease-in-out infinite;
-      transition: transform 180ms ease;
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .ai-floating-fab:hover { transform: translateY(-2px) scale(1.02); }
+    .ai-floating-fab:hover { transform: translateY(-4px) scale(1.04); }
+    .ai-fab-bubble {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(20, 36, 58, 0.94);
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      color: #FFFFFF;
+      font-size: 0.75rem;
+      font-weight: 700;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
+      white-space: nowrap;
+    }
+    .ai-fab-robot-box {
+      width: 78px;
+      height: 92px;
+      border-radius: 22px;
+      background: radial-gradient(circle at 50% 45%, #2D3744 0%, #1C232D 75%, #141A22 100%);
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      padding: 4px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.34), 0 0 18px rgba(56, 189, 248, 0.22);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
 
     /* Alert Toast Entrance */
     .kiosk-feedback-banner {
@@ -1110,20 +1247,125 @@
         <div class="card ai-concierge-card no-print" id="jassAiConciergeCard">
           <div class="ai-concierge-header">
             <div class="d-flex align-items-center" style="gap: 12px;">
-              <div class="ai-avatar-badge" aria-hidden="true">
-                <i class="fas fa-sparkles fa-robot"></i>
+              <!-- Animated Glossy Floating JASS Robot Mascot with School Logo on Chest -->
+              <div class="eve-stage-wrap jass-eve-mascot state-idle" id="jassHeaderMascot" title="JASS AI Reception Assistant">
+                <svg class="eve-svg" viewBox="0 0 180 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="JASS AI Robot Assistant with School Logo">
+                  <defs>
+                    <radialGradient id="eveShellGrad1" cx="35%" cy="24%" r="72%">
+                      <stop offset="0%" stop-color="#FFFFFF"/>
+                      <stop offset="56%" stop-color="#F1F5F9"/>
+                      <stop offset="86%" stop-color="#D4DEE9"/>
+                      <stop offset="100%" stop-color="#B8C5D6"/>
+                    </radialGradient>
+                    <radialGradient id="eveTorsoGrad1" cx="36%" cy="22%" r="76%">
+                      <stop offset="0%" stop-color="#FFFFFF"/>
+                      <stop offset="58%" stop-color="#EEF2F7"/>
+                      <stop offset="88%" stop-color="#CFD9E5"/>
+                      <stop offset="100%" stop-color="#B0BECE"/>
+                    </radialGradient>
+                    <linearGradient id="eveCollarGrad1" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stop-color="#94A3B8"/>
+                      <stop offset="35%" stop-color="#CBD5E1"/>
+                      <stop offset="70%" stop-color="#E2E8F0"/>
+                      <stop offset="100%" stop-color="#94A3B8"/>
+                    </linearGradient>
+                    <radialGradient id="eveVisorGrad1" cx="42%" cy="28%" r="72%">
+                      <stop offset="0%" stop-color="#1E293B"/>
+                      <stop offset="35%" stop-color="#090D16"/>
+                      <stop offset="100%" stop-color="#020408"/>
+                    </radialGradient>
+                    <filter id="eveEyeGlow1" x="-40%" y="-40%" width="180%" height="180%">
+                      <feGaussianBlur stdDeviation="2.6" result="blur"/>
+                      <feMerge>
+                        <feMergeNode in="blur"/>
+                        <feMergeNode in="SourceGraphic"/>
+                      </feMerge>
+                    </filter>
+                    <pattern id="eveScanlines1" width="4" height="3.2" patternUnits="userSpaceOnUse">
+                      <rect width="4" height="1.8" fill="#FFFFFF"/>
+                      <rect y="1.8" width="4" height="1.4" fill="#000000" fill-opacity="0.42"/>
+                    </pattern>
+                    <mask id="eveEyeScanMask1">
+                      <rect x="60" y="36" width="76" height="46" fill="url(#eveScanlines1)"/>
+                    </mask>
+                    <clipPath id="eveChestLogoClip1">
+                      <circle cx="90" cy="133" r="15.5"/>
+                    </clipPath>
+                  </defs>
+
+                  <!-- Soft Hovering Shadow -->
+                  <ellipse class="eve-shadow" cx="90" cy="197" rx="34" ry="6.5" fill="#020617"/>
+
+                  <g class="eve-float-group">
+                    <!-- Recessed Cool-Silver Neck Collar -->
+                    <ellipse cx="90" cy="98" rx="36" ry="10.5" fill="url(#eveCollarGrad1)"/>
+                    <ellipse cx="90" cy="96" rx="28" ry="6.5" fill="#64748B" opacity="0.55"/>
+                    <!-- Subtle Left Shoulder Vent Lines -->
+                    <g stroke="#64748B" stroke-width="1.4" stroke-linecap="round" opacity="0.55">
+                      <line x1="65" y1="95" x2="68" y2="100"/>
+                      <line x1="69" y1="95" x2="72" y2="100"/>
+                      <line x1="73" y1="95" x2="76" y2="100"/>
+                    </g>
+
+                    <!-- Glossy White Tapered Egg Torso -->
+                    <path d="M54,97 C53,139 68,176 90,179 C112,176 127,139 126,97 C114,105 66,105 54,97 Z" fill="url(#eveTorsoGrad1)"/>
+                    <!-- Soft Left Specular Glare on Torso -->
+                    <path d="M62,108 C61,134 69,158 80,169 C74,155 70,134 70,110 Z" fill="#FFFFFF" opacity="0.72"/>
+
+                    <!-- JASS School Logo Emblem on Robot Chest -->
+                    <g class="eve-chest-emblem">
+                      <circle class="eve-chest-glow" cx="90" cy="133" r="19.5" fill="none" stroke="#38BDF8" stroke-width="1.6" opacity="0.55"/>
+                      <circle cx="90" cy="133" r="17.2" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+                      <image href="{% static 'img/logo.jpeg' %}" x="74.5" y="117.5" width="31" height="31" preserveAspectRatio="xMidYMid slice" clip-path="url(#eveChestLogoClip1)"/>
+                      <!-- Subtle Glass Lens Glint over Chest Logo -->
+                      <path d="M77,127 C80,120 88,117 97,120 C91,121 83,124 77,127 Z" fill="#FFFFFF" opacity="0.45"/>
+                    </g>
+
+                    <!-- Detached Floating Left Arm -->
+                    <g class="eve-arm-left">
+                      <path d="M52,96 C41,94 31,117 29,144 C28,155 34,160 40,154 C48,145 57,121 57,104 C57,99 55,96 52,96 Z" fill="url(#eveShellGrad1)"/>
+                      <path d="M47,103 C41,111 36,127 35,143" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.78"/>
+                    </g>
+
+                    <!-- Detached Floating Right Arm (Raised/Waving Pose) -->
+                    <g class="eve-arm-right">
+                      <path d="M123,103 C131,99 144,116 146,136 C148,150 138,159 128,153 C119,147 112,124 115,111 C116,106 119,104 123,103 Z" fill="url(#eveShellGrad1)"/>
+                      <path d="M126,110 C131,118 135,131 136,143" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" fill="none" opacity="0.75"/>
+                    </g>
+
+                    <!-- Glossy Floating Oval Head -->
+                    <g class="eve-head-group">
+                      <ellipse cx="91" cy="54" rx="45" ry="37" fill="url(#eveShellGrad1)"/>
+                      <!-- Top Dome Specular Highlight -->
+                      <ellipse cx="78" cy="31" rx="22" ry="9" transform="rotate(-14 78 31)" fill="#FFFFFF" opacity="0.78"/>
+                      <!-- Jet-Black Oval Glass Visor -->
+                      <ellipse cx="96" cy="59" rx="31" ry="22" fill="url(#eveVisorGrad1)" stroke="#1E293B" stroke-width="1"/>
+                      <!-- Subtle Curved Visor Glass Sheen -->
+                      <path d="M72,50 C79,40 101,37 118,45 C104,42 84,43 72,50 Z" fill="#FFFFFF" opacity="0.14"/>
+
+                      <!-- Expressive Glowing Cyan-Blue Scanline LED Eyes -->
+                      <g class="eve-eyes-group" filter="url(#eveEyeGlow1)" mask="url(#eveEyeScanMask1)">
+                        <path class="eve-eyes-led" d="M74,60 C79,53 89,54 93,61 C88,61 79,60 74,60 Z" fill="#38BDF8"/>
+                        <path class="eve-eyes-led" d="M101,61 C106,54 116,54 121,60 C115,61 107,61 101,61 Z" fill="#38BDF8"/>
+                      </g>
+                    </g>
+                  </g>
+                </svg>
               </div>
-              <div>
-                <div class="font-weight-bold" style="font-size: 0.96rem; letter-spacing: -0.01em;">
+              <div style="position: relative; z-index: 1;">
+                <div class="font-weight-bold" style="font-size: 1rem; letter-spacing: -0.01em;">
                   JASS AI Reception Concierge
                 </div>
                 <div class="ai-online-pill">
                   <span class="ai-online-dot"></span>
                   <span id="aiLiveStatusText">Online &middot; Real-Time Staff Assistant</span>
                 </div>
+                <div style="font-size: 0.72rem; color: rgba(226, 232, 240, 0.78); margin-top: 2px;">
+                  Click me or ask anything about check-in, campus status &amp; classes
+                </div>
               </div>
             </div>
-            <div class="ai-header-controls">
+            <div class="ai-header-controls" style="position: relative; z-index: 1;">
               <button type="button" id="aiVoiceReplyToggle" class="ai-ctrl-btn" title="Toggle Spoken AI Voice Replies">
                 <i class="fas fa-volume-mute mr-1" id="aiVoiceReplyIcon"></i>
                 <span id="aiVoiceReplyLabel">Voice Off</span>
@@ -1161,11 +1403,75 @@
     </div>
   </div>
 
-  <!-- Floating Quick-Access AI Assistant Button -->
-  <button type="button" id="aiFloatingFab" class="ai-floating-fab no-print" title="Jump to JASS AI Reception Concierge">
-    <span class="ai-online-dot"></span>
-    <i class="fas fa-robot"></i>
-    <span>Ask JASS AI</span>
+  <!-- Floating Interactive Hovering JASS Robot Launcher (with School Logo on Chest) -->
+  <button type="button" id="aiFloatingFab" class="ai-floating-fab no-print" title="Chat with JASS AI Reception Assistant">
+    <span class="ai-fab-bubble">
+      <span class="ai-online-dot"></span>
+      <span>Ask JASS AI</span>
+    </span>
+    <span class="ai-fab-robot-box jass-eve-mascot state-idle" id="jassFabMascot">
+      <svg class="eve-svg" viewBox="0 0 180 210" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <radialGradient id="eveShellGrad2" cx="35%" cy="24%" r="72%">
+            <stop offset="0%" stop-color="#FFFFFF"/>
+            <stop offset="56%" stop-color="#F1F5F9"/>
+            <stop offset="86%" stop-color="#D4DEE9"/>
+            <stop offset="100%" stop-color="#B8C5D6"/>
+          </radialGradient>
+          <radialGradient id="eveTorsoGrad2" cx="36%" cy="22%" r="76%">
+            <stop offset="0%" stop-color="#FFFFFF"/>
+            <stop offset="58%" stop-color="#EEF2F7"/>
+            <stop offset="88%" stop-color="#CFD9E5"/>
+            <stop offset="100%" stop-color="#B0BECE"/>
+          </radialGradient>
+          <linearGradient id="eveCollarGrad2" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#94A3B8"/>
+            <stop offset="50%" stop-color="#E2E8F0"/>
+            <stop offset="100%" stop-color="#94A3B8"/>
+          </linearGradient>
+          <radialGradient id="eveVisorGrad2" cx="42%" cy="28%" r="72%">
+            <stop offset="0%" stop-color="#1E293B"/>
+            <stop offset="35%" stop-color="#090D16"/>
+            <stop offset="100%" stop-color="#020408"/>
+          </radialGradient>
+          <filter id="eveEyeGlow2" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="2.6" result="blur"/>
+            <feMerge>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+          <clipPath id="eveChestLogoClip2">
+            <circle cx="90" cy="133" r="15.5"/>
+          </clipPath>
+        </defs>
+        <ellipse class="eve-shadow" cx="90" cy="197" rx="34" ry="6.5" fill="#020617"/>
+        <g class="eve-float-group">
+          <ellipse cx="90" cy="98" rx="36" ry="10.5" fill="url(#eveCollarGrad2)"/>
+          <path d="M54,97 C53,139 68,176 90,179 C112,176 127,139 126,97 C114,105 66,105 54,97 Z" fill="url(#eveTorsoGrad2)"/>
+          <g class="eve-chest-emblem">
+            <circle class="eve-chest-glow" cx="90" cy="133" r="19.5" fill="none" stroke="#38BDF8" stroke-width="1.8" opacity="0.6"/>
+            <circle cx="90" cy="133" r="17.2" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+            <image href="{% static 'img/logo.jpeg' %}" x="74.5" y="117.5" width="31" height="31" preserveAspectRatio="xMidYMid slice" clip-path="url(#eveChestLogoClip2)"/>
+          </g>
+          <g class="eve-arm-left">
+            <path d="M52,96 C41,94 31,117 29,144 C28,155 34,160 40,154 C48,145 57,121 57,104 C57,99 55,96 52,96 Z" fill="url(#eveShellGrad2)"/>
+          </g>
+          <g class="eve-arm-right">
+            <path d="M123,103 C131,99 144,116 146,136 C148,150 138,159 128,153 C119,147 112,124 115,111 C116,106 119,104 123,103 Z" fill="url(#eveShellGrad2)"/>
+          </g>
+          <g class="eve-head-group">
+            <ellipse cx="91" cy="54" rx="45" ry="37" fill="url(#eveShellGrad2)"/>
+            <ellipse cx="78" cy="31" rx="22" ry="9" transform="rotate(-14 78 31)" fill="#FFFFFF" opacity="0.78"/>
+            <ellipse cx="96" cy="59" rx="31" ry="22" fill="url(#eveVisorGrad2)"/>
+            <g class="eve-eyes-group" filter="url(#eveEyeGlow2)">
+              <path class="eve-eyes-led" d="M74,60 C79,53 89,54 93,61 C88,61 79,60 74,60 Z" fill="#38BDF8"/>
+              <path class="eve-eyes-led" d="M101,61 C106,54 116,54 121,60 C115,61 107,61 101,61 Z" fill="#38BDF8"/>
+            </g>
+          </g>
+        </g>
+      </svg>
+    </span>
   </button>
 
   <script src="{% static 'plugins/jquery/jquery.min.js' %}"></script>
@@ -1474,6 +1780,33 @@
         var $statusText = $("#aiLiveStatusText");
         var voiceReplyEnabled = false;
         var isSending = false;
+        var $mascots = $(".jass-eve-mascot");
+        var mascotMoodTimer = null;
+
+        var eveMiniHeadSvg =
+          '<svg viewBox="0 0 40 34" width="24" height="20" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+            '<ellipse cx="20" cy="17" rx="18" ry="14" fill="#F8FAFC"/>' +
+            '<ellipse cx="21" cy="18.5" rx="12.5" ry="8.5" fill="#060A12"/>' +
+            '<path d="M12.5,19 C14.5,16 18,16.2 19.5,19.2 C17.5,19.2 14.5,19 12.5,19 Z" fill="#38BDF8"/>' +
+            '<path d="M22.2,19.2 C23.8,16.2 27.3,16 29.2,19 C27,19.2 24.2,19.2 22.2,19.2 Z" fill="#38BDF8"/>' +
+          '</svg>';
+
+        function setMascotMood(mood, revertAfterMs) {
+          if (mascotMoodTimer) {
+            clearTimeout(mascotMoodTimer);
+            mascotMoodTimer = null;
+          }
+          $mascots
+            .removeClass("state-idle state-thinking state-listening state-speaking state-happy")
+            .addClass("state-" + (mood || "idle"));
+          if (revertAfterMs) {
+            mascotMoodTimer = setTimeout(function () {
+              $mascots
+                .removeClass("state-thinking state-listening state-speaking state-happy")
+                .addClass("state-idle");
+            }, revertAfterMs);
+          }
+        }
 
         function getCsrfToken() {
           var el = document.querySelector('#receptionKioskForm input[name="csrfmiddlewaretoken"]');
@@ -1503,9 +1836,9 @@
 
         function appendMessage(role, text, timestamp, streamWords) {
           var isUser = role === "user";
-          var iconHtml = isUser ? '<i class="fas fa-user"></i>' : '<i class="fas fa-robot"></i>';
+          var iconHtml = isUser ? '<i class="fas fa-user"></i>' : eveMiniHeadSvg;
           var $row = $('<div class="ai-msg-row ' + (isUser ? "user" : "bot") + '"></div>');
-          var $avatar = $('<div class="ai-msg-mini-avatar">' + iconHtml + '</div>');
+          var $avatar = $('<div class="ai-msg-mini-avatar' + (isUser ? "" : " bot-eve-mini") + '">' + iconHtml + '</div>');
           var $content = $('<div></div>');
           var $bubble = $('<div class="ai-bubble"></div>');
           var $meta = $('<div class="ai-msg-meta"></div>').text((isUser ? "You" : "JASS AI") + " · " + (timestamp || currentTimeLabel()));
@@ -1520,7 +1853,8 @@
             return;
           }
 
-          // Smooth real-time word-by-word streaming effect
+          // Smooth real-time word-by-word streaming effect with live speaking animation
+          setMascotMood("speaking");
           var tokens = text.split(/(\s+)/);
           var idx = 0;
           function tick() {
@@ -1530,15 +1864,18 @@
             scrollStreamToBottom();
             if (idx < tokens.length) {
               setTimeout(tick, 22);
+            } else {
+              setMascotMood("happy", 2200);
             }
           }
           tick();
         }
 
         function showTypingIndicator() {
+          setMascotMood("thinking");
           var $row = $(
             '<div class="ai-msg-row bot" id="aiTypingRow">' +
-              '<div class="ai-msg-mini-avatar"><i class="fas fa-robot"></i></div>' +
+              '<div class="ai-msg-mini-avatar bot-eve-mini">' + eveMiniHeadSvg + '</div>' +
               '<div class="ai-bubble"><div class="ai-typing-dots"><span></span><span></span><span></span></div></div>' +
             '</div>'
           );
@@ -1690,11 +2027,13 @@
           recognition.onstart = function () {
             listening = true;
             $micBtn.addClass("listening");
+            setMascotMood("listening");
             $statusText.text("Listening... speak now");
           };
           recognition.onend = function () {
             listening = false;
             $micBtn.removeClass("listening");
+            setMascotMood("idle");
             $statusText.text("Online · Real-Time Staff Assistant");
           };
           recognition.onresult = function (event) {
@@ -1709,6 +2048,7 @@
           recognition.onerror = function () {
             listening = false;
             $micBtn.removeClass("listening");
+            setMascotMood("idle");
             $statusText.text("Online · Real-Time Staff Assistant");
           };
 
@@ -1723,15 +2063,16 @@
           $micBtn.hide();
         }
 
-        // Smooth scroll & focus when header button or floating FAB is clicked
+        // Smooth scroll & focus when header button, header mascot, or floating robot is clicked
         function focusAiAssistant() {
+          setMascotMood("happy", 2200);
           var card = document.getElementById("jassAiConciergeCard");
           if (card) {
             card.scrollIntoView({ behavior: "smooth", block: "center" });
           }
           setTimeout(function () { $input.focus(); }, 300);
         }
-        $("#focusAiConciergeBtn, #aiFloatingFab").on("click", focusAiAssistant);
+        $("#focusAiConciergeBtn, #aiFloatingFab, #jassHeaderMascot").on("click", focusAiAssistant);
 
         // When a staff member picks their name on the left, offer a personalized prompt in the chat!
         $select.on("change", function () {

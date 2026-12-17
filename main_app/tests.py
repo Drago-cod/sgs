@@ -1074,12 +1074,15 @@ class SixUserRolesTests(TestCase):
         kiosk_url = reverse("reception_attendance_kiosk")
         ai_url = reverse("reception_ai_chat")
 
-        # 1. Reception kiosk renders animated background canvas and real-time AI concierge UI
+        # 1. Reception kiosk renders animated background canvas and real-time AI concierge UI with JASS chest-logo mascot
         self.client.logout()
         page = self.client.get(kiosk_url)
         self.assertEqual(page.status_code, 200)
         self.assertContains(page, "receptionBgCanvas")
         self.assertContains(page, "JASS AI Reception Concierge")
+        self.assertContains(page, "eve-chest-emblem")
+        self.assertContains(page, "jassHeaderMascot")
+        self.assertContains(page, "jassFabMascot")
 
         # Seed a live check-in so AI answers with real DB data
         ReceptionAttendanceLog.objects.create(
