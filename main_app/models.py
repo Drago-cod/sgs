@@ -198,6 +198,149 @@ class AttendanceReport(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
 
+def _generate_class_attendance_code():
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    return "".join(secrets.choice(alphabet) for _ in range(6))
+
+
+class LessonAttendanceSession(models.Model):
+    """Class-specific QR/Code attendance session managed by Teacher -> DOS -> Admin."""
+
+    REPORT_STATUS_CHOICES = (
+        ("OPEN", "Open — Accepting Student Check-Ins"),
+        ("SUBMITTED_TO_DOS", "Report Sent to DOS"),
+        ("FORWARDED_TO_ADMIN", "Forwarded to Admin by DOS"),
+    )
+
+    attendance = models.OneToOneField(
+        Attendance, on_delete=models.CASCADE, related_name="lesson_session"
+    )
+    teacher = models.ForeignKey(
+        Staff, on_delete=models.CASCADE, related_name="lesson_attendance_sessions"
+    )
+    subject = models.ForeignKey(
+        Subject, on_delete=models.CASCADE, related_name="lesson_attendance_sessions"
+    )
+    course = models.ForeignKey(
+        Course, on_delete=models.CASCADE, related_name="lesson_attendance_sessions"
+    )
+    session = models.ForeignKey(
+        Session, on_delete=models.CASCADE, related_name="lesson_attendance_sessions"
+    )
+    date = models.DateField(default=timezone.localdate)
+    lesson_topic = models.CharField(max_length=255)
+    lesson_notes = models.TextField(blank=True, default="")
+    code = models.CharField(
+        max_length=16, unique=True, db_index=True, default=_generate_class_attendance_code
+    )
+    is_active = models.BooleanField(default=True)
+    expires_at = models.DateTimeField()
+    closed_at = models.DateTimeField(null=True, blank=True)
+
+    report_status = models.CharField(
+        max_length=25, choices=REPORT_STATUS_CHOICES, default="OPEN"
+    )
+    total_students = models.PositiveIntegerField(default=0)
+    attended_count = models.PositiveIntegerField(default=0)
+    missed_count = models.PositiveIntegerField(default=0)
+    sent_to_dos_at = models.DateTimeField(null=True, blank=True)
+
+    dos_remarks = models.TextField(blank=True, default="")
+    forwarded_by_dos = models.ForeignKey(
+        CustomUser,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="forwarded_lesson_reports",
+    )
+    forwarded_to_admin_at = models.DateTimeField(null=True, blank=True)
+
+    admin_acknowledged = models.BooleanField(default=False)
+    admin_acknowledged_at = models.DateTimeField(null=True, blank=True)
+    admin_notes = models.TextField(blank=True, default="")
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-date", "-created_at"]
+
+    def __str__(self):
+        return f"{self.course.name} · {self.subject.name} ({self.lesson_topic}) [{self.code}]"
+
+    @property
+    def is_accepting_checkins(self):
+        return bool(self.is_active and timezone.now() <= self.expires_at)
+
+    @property
+    def attendance_rate(self):
+        if self.total_students <= 0:
+            return 0.0
+        return round((self.attended_count / self.total_students) * 100.0, 1)
+
+    def get_enrolled_students(self):
+        qs = Student.objects.filter(course=self.course, session=self.session).select_related("admin")
+        if not qs.exists():
+            qs = Student.objects.filter(course=self.course).select_related("admin")
+        return qs.order_by("admin__first_name", "admin__last_name", "admin__third_name")
+
+    def refresh_counts(self, save=True):
+        enrolled = list(self.get_enrolled_students())
+        enrolled_ids = {s.id for s in enrolled}
+        present_ids = set(
+            AttendanceReport.objects.filter(
+                attendance=self.attendance,
+                student_id__in=enrolled_ids,
+                attendance_status__in=("PRESENT", "TARDY"),
+            ).values_list("student_id", flat=True)
+        )
+        self.total_students = len(enrolled_ids)
+        self.attended_count = len(present_ids)
+        self.missed_count = max(0, self.total_students - self.attended_count)
+        if save:
+            self.save(
+                update_fields=["total_students", "attended_count", "missed_count", "updated_at"]
+            )
+        return self.total_students, self.attended_count, self.missed_count
+
+    def finalize_and_send_to_dos(self):
+        """Close code check-ins, mark non-attendees ABSENT, update counts, and submit report to DOS."""
+        now = timezone.now()
+        enrolled = list(self.get_enrolled_students())
+        for student in enrolled:
+            report, created = AttendanceReport.objects.get_or_create(
+                attendance=self.attendance,
+                student=student,
+                defaults={"status": False, "attendance_status": "ABSENT"},
+            )
+            if not created and report.attendance_status == "PENDING":
+                report.attendance_status = "ABSENT"
+                report.status = False
+                report.save(update_fields=["attendance_status", "status", "updated_at"])
+
+        self.is_active = False
+        if not self.closed_at:
+            self.closed_at = now
+        self.refresh_counts(save=False)
+        if self.report_status == "OPEN":
+            self.report_status = "SUBMITTED_TO_DOS"
+        if not self.sent_to_dos_at:
+            self.sent_to_dos_at = now
+        self.save(
+            update_fields=[
+                "is_active",
+                "closed_at",
+                "total_students",
+                "attended_count",
+                "missed_count",
+                "report_status",
+                "sent_to_dos_at",
+                "updated_at",
+            ]
+        )
+        return self
+
+
 class StudentAttendancePermission(models.Model):
     PERMISSION_TYPES = (
         ("EXCUSED", "Excused absence"),

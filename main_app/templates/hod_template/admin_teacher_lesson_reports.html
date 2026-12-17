@@ -1,0 +1,165 @@
+{% extends 'main_app/base.html' %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+
+{% block custom_css %}
+<style>
+@media print {
+  .main-sidebar, .main-header, .main-footer, .no-print, .content-header { display: none !important; }
+  .content-wrapper { margin-left: 0 !important; background: #FFFFFF !important; }
+}
+</style>
+{% endblock custom_css %}
+
+{% block content %}
+<section class="content">
+  <div class="container-fluid">
+    <!-- Filter & Print Controls -->
+    <div class="card mb-3 no-print">
+      <div class="card-header d-flex flex-wrap justify-content-between align-items-center" style="gap:8px;">
+        <h3 class="card-title mb-0"><i class="fas fa-filter mr-2"></i> Filter Teacher Lesson Reports (Forwarded by DOS)</h3>
+        <button type="button" onclick="window.print()" class="btn btn-primary btn-sm">
+          <i class="fas fa-print mr-1"></i> Print Teacher Report
+        </button>
+      </div>
+      <div class="card-body">
+        <form method="get" class="row align-items-end">
+          <div class="col-md-4 mb-2">
+            <label class="small font-weight-bold mb-1">Specific Teacher</label>
+            <select name="teacher" class="form-control form-control-sm">
+              <option value="">All Teachers</option>
+              {% for t in all_teachers %}
+              <option value="{{ t.id }}" {% if selected_teacher_id == t.id|stringformat:"s" %}selected{% endif %}>{{ t.admin.get_full_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-3 mb-2">
+            <label class="small font-weight-bold mb-1">Class</label>
+            <select name="course" class="form-control form-control-sm">
+              <option value="">All Classes</option>
+              {% for c in all_courses %}
+              <option value="{{ c.id }}" {% if selected_course_id == c.id|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-3 mb-2">
+            <label class="small font-weight-bold mb-1">Review Status</label>
+            <select name="ack" class="form-control form-control-sm">
+              <option value="ALL" {% if selected_ack == 'ALL' %}selected{% endif %}>All Forwarded Reports</option>
+              <option value="PENDING" {% if selected_ack == 'PENDING' %}selected{% endif %}>Awaiting Acknowledgement</option>
+              <option value="ACKNOWLEDGED" {% if selected_ack == 'ACKNOWLEDGED' %}selected{% endif %}>Acknowledged</option>
+            </select>
+          </div>
+          <div class="col-md-2 mb-2 d-flex" style="gap:6px;">
+            <button type="submit" class="btn btn-info btn-sm flex-grow-1">Apply</button>
+            <a href="{% url 'admin_teacher_lesson_reports' %}" class="btn btn-outline-secondary btn-sm">Reset</a>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Official Printable Report Container -->
+    <div class="card p-4">
+      {% now "F j, Y" as generated_date %}
+      {% if selected_teacher %}
+      {% include "main_app/document_header.html" with doc_title="Teacher Lesson Attendance Report" doc_subtitle="Teacher: "|add:selected_teacher.admin.get_full_name|add:" · Forwarded by DOS · "|add:generated_date %}
+      {% else %}
+      {% include "main_app/document_header.html" with doc_title="Teacher Lesson Attendance Reports" doc_subtitle="Forwarded by Director of Studies (DOS) · "|add:generated_date %}
+      {% endif %}
+
+      <div class="row mb-4">
+        <div class="col-md-3 col-6 mb-2">
+          <div class="card p-3 text-center">
+            <small class="text-muted">Lessons Reported</small>
+            <h4 class="font-weight-bold text-primary mb-0">{{ total_reports }}</h4>
+          </div>
+        </div>
+        <div class="col-md-3 col-6 mb-2">
+          <div class="card p-3 text-center">
+            <small class="text-muted">Total Attended</small>
+            <h4 class="font-weight-bold text-success mb-0">{{ total_attended }}</h4>
+          </div>
+        </div>
+        <div class="col-md-3 col-6 mb-2">
+          <div class="card p-3 text-center">
+            <small class="text-muted">Total Missed</small>
+            <h4 class="font-weight-bold text-danger mb-0">{{ total_missed }}</h4>
+          </div>
+        </div>
+        <div class="col-md-3 col-6 mb-2">
+          <div class="card p-3 text-center">
+            <small class="text-muted">Avg Attendance Rate</small>
+            <h4 class="font-weight-bold text-info mb-0">{{ overall_rate }}%</h4>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-bordered table-hover mb-0">
+          <thead class="thead-light">
+            <tr>
+              <th>Date</th>
+              <th>Teacher</th>
+              <th>Class &amp; Subject</th>
+              <th>Lesson Taught</th>
+              <th>Attended</th>
+              <th>Missed</th>
+              <th>Rate</th>
+              <th>DOS Remarks</th>
+              <th class="no-print">Admin Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in reports %}
+            <tr>
+              <td>{{ r.date|date:"M d, Y" }}</td>
+              <td class="font-weight-bold">{{ r.teacher.admin.get_full_name }}</td>
+              <td>
+                <strong>{{ r.subject.name }}</strong>
+                <div class="small text-muted">{{ r.course.name }}</div>
+              </td>
+              <td>
+                <strong>{{ r.lesson_topic }}</strong>
+                {% if r.lesson_notes %}<div class="small text-muted">{{ r.lesson_notes }}</div>{% endif %}
+              </td>
+              <td class="text-success font-weight-bold">{{ r.attended_count }} / {{ r.total_students }}</td>
+              <td class="{% if r.missed_count > 0 %}text-danger font-weight-bold{% else %}text-muted{% endif %}">{{ r.missed_count }}</td>
+              <td>
+                <span class="badge {% if r.attendance_rate >= 75 %}badge-success{% elif r.attendance_rate >= 50 %}badge-warning text-dark{% else %}badge-danger{% endif %}">
+                  {{ r.attendance_rate }}%
+                </span>
+              </td>
+              <td class="small">
+                {{ r.dos_remarks|default:"—" }}
+                {% if r.forwarded_by_dos %}
+                <div class="text-muted mt-1">By {{ r.forwarded_by_dos.get_full_name }}</div>
+                {% endif %}
+              </td>
+              <td class="no-print">
+                {% if r.admin_acknowledged %}
+                <span class="badge badge-success"><i class="fas fa-check mr-1"></i>Acknowledged</span>
+                {% if r.admin_notes %}<div class="small text-muted mt-1">{{ r.admin_notes }}</div>{% endif %}
+                {% else %}
+                <form method="post" action="{% url 'admin_acknowledge_lesson_report' r.id %}">
+                  {% csrf_token %}
+                  <input type="text" name="admin_notes" class="form-control form-control-sm mb-1" placeholder="Optional note...">
+                  <button type="submit" class="btn btn-xs btn-success btn-block">
+                    <i class="fas fa-check mr-1"></i> Acknowledge
+                  </button>
+                </form>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="9" class="text-center py-4 text-muted">
+                No teacher lesson attendance reports have been forwarded by DOS yet.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock content %}

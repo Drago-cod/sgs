@@ -70,6 +70,20 @@ def _build_admin_notifications(request):
             'link': reverse('staff_feedback_message'),
         })
 
+    for report in LessonAttendanceSession.objects.filter(
+        report_status='FORWARDED_TO_ADMIN', admin_acknowledged=False
+    ).select_related('teacher__admin', 'subject', 'course').order_by('-forwarded_to_admin_at')[:5]:
+        notifications.append({
+            'category': 'Teacher Lesson Report (DOS)',
+            'title': f"{report.teacher.admin.get_full_name()} — {report.subject.name} ({report.course.name})",
+            'message': (
+                f"Lesson taught: {report.lesson_topic} · "
+                f"Attended: {report.attended_count} · Missed: {report.missed_count}"
+            ),
+            'created_at': report.forwarded_to_admin_at or report.updated_at,
+            'link': reverse('admin_teacher_lesson_reports'),
+        })
+
     return sorted(notifications, key=lambda item: item['created_at'], reverse=True)[:10]
 
 
@@ -1305,3 +1319,77 @@ def teacher_performance_feedback(request):
         'selected_staff_id': selected_staff_id or '',
     }
     return render(request, 'hod_template/teacher_performance_feedback.html', context)
+
+
+def admin_teacher_lesson_reports(request):
+    """Principal / Admin reviews DOS-forwarded teacher lesson reports (lesson taught, attended, missed)."""
+    teacher_id = request.GET.get("teacher", "").strip()
+    course_id = request.GET.get("course", "").strip()
+    ack_filter = request.GET.get("ack", "ALL").strip().upper()
+
+    qs = LessonAttendanceSession.objects.filter(
+        report_status="FORWARDED_TO_ADMIN"
+    ).select_related(
+        "teacher__admin", "subject", "course", "session", "forwarded_by_dos"
+    ).order_by("-forwarded_to_admin_at", "-date")
+
+    if teacher_id.isdigit():
+        qs = qs.filter(teacher_id=int(teacher_id))
+    if course_id.isdigit():
+        qs = qs.filter(course_id=int(course_id))
+    if ack_filter == "PENDING":
+        qs = qs.filter(admin_acknowledged=False)
+    elif ack_filter == "ACKNOWLEDGED":
+        qs = qs.filter(admin_acknowledged=True)
+
+    reports = list(qs[:80])
+    total_attended = sum(r.attended_count for r in reports)
+    total_missed = sum(r.missed_count for r in reports)
+    total_expected = sum(r.total_students for r in reports)
+    overall_rate = round((total_attended / total_expected) * 100.0, 1) if total_expected > 0 else 0.0
+
+    selected_teacher = (
+        Staff.objects.select_related("admin").filter(id=int(teacher_id)).first()
+        if teacher_id.isdigit()
+        else None
+    )
+
+    context = {
+        "page_title": "Teacher Lesson Attendance Reports (Forwarded by DOS)",
+        "reports": reports,
+        "all_teachers": Staff.objects.select_related("admin", "course").order_by(
+            "admin__first_name", "admin__last_name", "admin__third_name"
+        ),
+        "all_courses": Course.objects.all(),
+        "selected_teacher_id": teacher_id,
+        "selected_teacher": selected_teacher,
+        "selected_course_id": course_id,
+        "selected_ack": ack_filter,
+        "total_reports": len(reports),
+        "total_attended": total_attended,
+        "total_missed": total_missed,
+        "overall_rate": overall_rate,
+        "unacknowledged_count": LessonAttendanceSession.objects.filter(
+            report_status="FORWARDED_TO_ADMIN", admin_acknowledged=False
+        ).count(),
+    }
+    return render(request, "hod_template/admin_teacher_lesson_reports.html", context)
+
+
+@require_POST
+def admin_acknowledge_lesson_report(request, lesson_id):
+    """Admin acknowledges a DOS-forwarded teacher lesson report with optional remarks."""
+    lesson = get_object_or_404(
+        LessonAttendanceSession.objects.select_related("teacher__admin"),
+        id=lesson_id,
+        report_status="FORWARDED_TO_ADMIN",
+    )
+    lesson.admin_acknowledged = True
+    lesson.admin_acknowledged_at = timezone.now()
+    lesson.admin_notes = (request.POST.get("admin_notes") or "").strip()
+    lesson.save(update_fields=["admin_acknowledged", "admin_acknowledged_at", "admin_notes", "updated_at"])
+    messages.success(
+        request,
+        f"Acknowledged lesson report for {lesson.teacher.admin.get_full_name()} ('{lesson.lesson_topic}').",
+    )
+    return redirect("admin_teacher_lesson_reports")

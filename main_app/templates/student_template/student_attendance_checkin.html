@@ -1,0 +1,186 @@
+{% extends 'main_app/base.html' %}
+{% load static %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+
+{% block content %}
+<section class="content">
+  <div class="container-fluid">
+    <div class="row">
+      <!-- Check-In by Shared Code or QR Scanner -->
+      <div class="col-lg-5 mb-3">
+        <div class="card">
+          <div class="card-header bg-gradient-navy">
+            <h3 class="card-title mb-0"><i class="fas fa-qrcode mr-2"></i> Take Class Attendance</h3>
+          </div>
+          <form method="post" id="studentCheckinForm">
+            {% csrf_token %}
+            <div class="card-body">
+              <p class="small text-muted mb-3">
+                Enter the attendance code shared by your teacher or scan the class QR code with your camera. Your class: <strong>{{ student.course.name|default:"Unassigned" }}</strong>.
+              </p>
+
+              <div class="form-group">
+                <label class="font-weight-bold" for="checkinCodeInput">Class Attendance Code *</label>
+                <input type="text"
+                       id="checkinCodeInput"
+                       name="code"
+                       class="form-control form-control-lg text-uppercase font-weight-bold text-center"
+                       style="letter-spacing: 0.14em;"
+                       value="{{ prefill_code }}"
+                       placeholder="e.g. F2-8K4M9P"
+                       autocomplete="off"
+                       required>
+              </div>
+
+              <div class="mb-3">
+                <button type="button" id="startQrScanBtn" class="btn btn-outline-info btn-sm btn-block">
+                  <i class="fas fa-camera mr-1"></i> Scan Teacher QR Code with Camera
+                </button>
+                <div id="qrScannerBox" class="mt-2 d-none text-center">
+                  <video id="qrVideo" playsinline autoplay muted style="width:100%;max-height:240px;border-radius:12px;background:#000;"></video>
+                  <div class="small text-muted mt-1" id="qrScanStatus">Point your camera at the teacher's QR code...</div>
+                  <button type="button" id="stopQrScanBtn" class="btn btn-xs btn-outline-danger mt-1">Stop Camera</button>
+                </div>
+              </div>
+            </div>
+            <div class="card-footer">
+              <button type="submit" class="btn btn-success btn-block font-weight-bold">
+                <i class="fas fa-check-circle mr-1"></i> Mark My Attendance
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Active Class Sessions & Check-In History -->
+      <div class="col-lg-7 mb-3">
+        <div class="card mb-3">
+          <div class="card-header bg-gradient-teal">
+            <h3 class="card-title mb-0"><i class="fas fa-broadcast-tower mr-2"></i> Open Attendance Sessions for {{ student.course.name|default:"Your Class" }}</h3>
+          </div>
+          <div class="card-body p-0">
+            <div class="list-group list-group-flush">
+              {% for item in active_sessions_data %}
+              <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center" style="gap:10px;">
+                <div>
+                  <div class="font-weight-bold">{{ item.session.subject.name }} — {{ item.session.lesson_topic }}</div>
+                  <div class="small text-muted">
+                    Teacher: {{ item.session.teacher.admin.get_full_name }} &middot;
+                    Expires {{ item.session.expires_at|date:"H:i" }}
+                  </div>
+                </div>
+                <div>
+                  {% if item.already_checked_in %}
+                  <span class="badge badge-success p-2"><i class="fas fa-check mr-1"></i> Checked In</span>
+                  {% else %}
+                  <span class="badge badge-warning text-dark p-2">Enter teacher's shared code</span>
+                  {% endif %}
+                </div>
+              </div>
+              {% empty %}
+              <div class="text-center py-4 text-muted small">No active attendance codes open for your class right now.</div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title mb-0"><i class="fas fa-history mr-2"></i> My Recent Lesson Check-Ins</h3>
+          </div>
+          <div class="card-body table-responsive p-0">
+            <table class="table table-hover mb-0">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Subject</th>
+                  <th>Lesson Taught</th>
+                  <th>Teacher</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for rec in recent_checkins %}
+                <tr>
+                  <td>{{ rec.attendance.date|date:"M d, Y" }}</td>
+                  <td class="font-weight-bold">{{ rec.attendance.subject.name }}</td>
+                  <td>{{ rec.attendance.lesson_session.lesson_topic }}</td>
+                  <td>{{ rec.attendance.lesson_session.teacher.admin.get_full_name }}</td>
+                  <td>
+                    {% if rec.attendance_status == 'PRESENT' or rec.attendance_status == 'TARDY' %}
+                    <span class="badge badge-success">{{ rec.get_attendance_status_display }}</span>
+                    {% else %}
+                    <span class="badge badge-danger">{{ rec.get_attendance_status_display }}</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="text-center py-4 text-muted">No lesson check-ins yet.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock content %}
+
+{% block custom_js %}
+<script>
+$(function () {
+  var stream = null;
+  var scanTimer = null;
+  var videoEl = document.getElementById("qrVideo");
+
+  function stopScanner() {
+    if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+    if (stream) {
+      stream.getTracks().forEach(function (t) { t.stop(); });
+      stream = null;
+    }
+    $("#qrScannerBox").addClass("d-none");
+  }
+
+  $("#stopQrScanBtn").on("click", stopScanner);
+
+  $("#startQrScanBtn").on("click", function () {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      alert("Camera scanning is not available in this browser. Please type or paste the code shared by your teacher.");
+      return;
+    }
+    if (!("BarcodeDetector" in window)) {
+      alert("Direct in-browser QR decoding is not supported on this device. Point your phone's default camera at the QR code (it will open this page automatically) or type the code below.");
+      return;
+    }
+    var detector = new window.BarcodeDetector({ formats: ["qr_code"] });
+    $("#qrScannerBox").removeClass("d-none");
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }).then(function (s) {
+      stream = s;
+      videoEl.srcObject = s;
+      scanTimer = setInterval(function () {
+        if (!videoEl || videoEl.readyState < 2) return;
+        detector.detect(videoEl).then(function (codes) {
+          if (codes && codes.length) {
+            var raw = (codes[0].rawValue || "").trim();
+            if (raw.indexOf("code=") !== -1) {
+              raw = raw.split("code=")[1].split("&")[0];
+            }
+            if (raw) {
+              $("#checkinCodeInput").val(raw.toUpperCase());
+              $("#qrScanStatus").text("Code detected: " + raw.toUpperCase() + " — submitting...");
+              stopScanner();
+              $("#studentCheckinForm").submit();
+            }
+          }
+        }).catch(function () {});
+      }, 450);
+    }).catch(function () {
+      stopScanner();
+      alert("Unable to access camera. Please type or paste the shared class code.");
+    });
+  });
+});
+</script>
+{% endblock custom_js %}

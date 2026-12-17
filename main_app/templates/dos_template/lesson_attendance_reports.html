@@ -1,0 +1,152 @@
+{% extends 'main_app/base.html' %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+
+{% block content %}
+<section class="content">
+  <div class="container-fluid">
+    <!-- Summary & Filter Bar -->
+    <div class="card mb-3">
+      <div class="card-header d-flex flex-wrap justify-content-between align-items-center" style="gap:8px;">
+        <h3 class="card-title mb-0"><i class="fas fa-qrcode mr-2"></i> Teacher Lesson Attendance Reports</h3>
+        <div class="d-flex flex-wrap" style="gap:8px;">
+          <span class="badge badge-warning text-dark p-2">Pending Forward: {{ pending_to_forward_count }}</span>
+          <span class="badge badge-success p-2">Forwarded to Admin: {{ forwarded_count }}</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <form method="get" class="row align-items-end">
+          <div class="col-md-4 mb-2">
+            <label class="small font-weight-bold mb-1">Teacher</label>
+            <select name="teacher" class="form-control form-control-sm">
+              <option value="">All Teachers</option>
+              {% for t in all_teachers %}
+              <option value="{{ t.id }}" {% if selected_teacher_id == t.id|stringformat:"s" %}selected{% endif %}>{{ t.admin.get_full_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-3 mb-2">
+            <label class="small font-weight-bold mb-1">Class</label>
+            <select name="course" class="form-control form-control-sm">
+              <option value="">All Classes</option>
+              {% for c in all_courses %}
+              <option value="{{ c.id }}" {% if selected_course_id == c.id|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-3 mb-2">
+            <label class="small font-weight-bold mb-1">Report Status</label>
+            <select name="status" class="form-control form-control-sm">
+              <option value="ALL" {% if selected_status == 'ALL' %}selected{% endif %}>All Statuses</option>
+              <option value="SUBMITTED_TO_DOS" {% if selected_status == 'SUBMITTED_TO_DOS' %}selected{% endif %}>Submitted to DOS</option>
+              <option value="OPEN" {% if selected_status == 'OPEN' %}selected{% endif %}>Open (Live Check-Ins)</option>
+              <option value="FORWARDED_TO_ADMIN" {% if selected_status == 'FORWARDED_TO_ADMIN' %}selected{% endif %}>Forwarded to Admin</option>
+            </select>
+          </div>
+          <div class="col-md-2 mb-2 d-flex" style="gap:6px;">
+            <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Filter</button>
+            <a href="{% url 'dos_lesson_attendance_reports' %}" class="btn btn-outline-secondary btn-sm">Reset</a>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Lesson Reports List -->
+    {% for item in report_rows %}
+    {% with ls=item.lesson %}
+    <div class="card mb-3">
+      <div class="card-header d-flex flex-wrap justify-content-between align-items-center" style="gap:8px;">
+        <div>
+          <span class="font-weight-bold">{{ ls.teacher.admin.get_full_name }}</span>
+          <span class="text-muted mx-1">&middot;</span>
+          <span class="badge badge-info">{{ ls.course.name }}</span>
+          <span class="badge badge-secondary">{{ ls.subject.name }}</span>
+          <span class="small text-muted ml-2">{{ ls.date|date:"M d, Y" }} &middot; Code: <code>{{ ls.code }}</code></span>
+        </div>
+        <div>
+          {% if ls.report_status == 'FORWARDED_TO_ADMIN' %}
+          <span class="badge badge-success p-2"><i class="fas fa-check-double mr-1"></i> Forwarded to Admin</span>
+          {% elif ls.report_status == 'SUBMITTED_TO_DOS' %}
+          <span class="badge badge-primary p-2"><i class="fas fa-inbox mr-1"></i> Received by DOS</span>
+          {% else %}
+          <span class="badge badge-warning text-dark p-2"><i class="fas fa-broadcast-tower mr-1"></i> Live Check-Ins Open</span>
+          {% endif %}
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-lg-7">
+            <div class="small text-uppercase text-muted font-weight-bold">Lesson Taught</div>
+            <h5 class="font-weight-bold mb-1">{{ ls.lesson_topic }}</h5>
+            {% if ls.lesson_notes %}
+            <p class="small text-muted mb-2">{{ ls.lesson_notes }}</p>
+            {% endif %}
+
+            <div class="d-flex flex-wrap mt-2 mb-3" style="gap:10px;">
+              <span class="badge badge-success p-2">Attended: {{ ls.attended_count }}</span>
+              <span class="badge badge-danger p-2">Missed: {{ ls.missed_count }}</span>
+              <span class="badge badge-light border p-2">Total Enrolled: {{ ls.total_students }} ({{ ls.attendance_rate }}%)</span>
+            </div>
+
+            <div class="row small">
+              <div class="col-md-6 mb-2">
+                <strong class="text-success d-block mb-1"><i class="fas fa-user-check mr-1"></i> Attended ({{ item.attended_students|length }})</strong>
+                {% for st in item.attended_students %}
+                <span class="badge badge-light border mb-1">{{ st.admin.get_full_name }}</span>
+                {% empty %}
+                <span class="text-muted">None</span>
+                {% endfor %}
+              </div>
+              <div class="col-md-6 mb-2">
+                <strong class="text-danger d-block mb-1"><i class="fas fa-user-times mr-1"></i> Missed Class ({{ item.missed_students|length }})</strong>
+                {% for st in item.missed_students %}
+                <span class="badge badge-light border text-danger mb-1">{{ st.admin.get_full_name }}</span>
+                {% empty %}
+                <span class="text-success">All students attended!</span>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-5 border-left">
+            {% if ls.report_status == 'FORWARDED_TO_ADMIN' %}
+            <div class="alert alert-success mb-2 py-2 small">
+              <i class="fas fa-check-circle mr-1"></i>
+              Forwarded to Admin on <strong>{{ ls.forwarded_to_admin_at|date:"M d, Y H:i" }}</strong>
+              {% if ls.forwarded_by_dos %}by {{ ls.forwarded_by_dos.get_full_name }}{% endif %}.
+              {% if ls.dos_remarks %}<div class="mt-1"><strong>DOS Remarks:</strong> {{ ls.dos_remarks }}</div>{% endif %}
+            </div>
+            {% if ls.admin_acknowledged %}
+            <div class="small text-info">
+              <i class="fas fa-stamp mr-1"></i> Acknowledged by Admin on {{ ls.admin_acknowledged_at|date:"M d, Y H:i" }}.
+              {% if ls.admin_notes %}<div><strong>Admin Note:</strong> {{ ls.admin_notes }}</div>{% endif %}
+            </div>
+            {% else %}
+            <div class="small text-muted">Awaiting Admin acknowledgement.</div>
+            {% endif %}
+            {% else %}
+            <form method="post" action="{% url 'dos_forward_lesson_report_to_admin' ls.id %}">
+              {% csrf_token %}
+              <div class="form-group mb-2">
+                <label class="small font-weight-bold">DOS Remarks for Admin (Optional)</label>
+                <textarea name="dos_remarks" rows="2" class="form-control form-control-sm" placeholder="Add verification note for {{ ls.teacher.admin.get_full_name }}'s lesson report...">{{ ls.dos_remarks }}</textarea>
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm btn-block font-weight-bold">
+                <i class="fas fa-share-square mr-1"></i> Send {{ ls.teacher.admin.get_full_name }}'s Report to Admin
+              </button>
+            </form>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endwith %}
+    {% empty %}
+    <div class="card p-5 text-center text-muted">
+      <i class="fas fa-qrcode fa-3x text-info mb-3"></i>
+      <h5 class="font-weight-bold text-dark">No Lesson Attendance Reports Yet</h5>
+      <p class="mb-0">Reports appear here automatically as teachers generate class attendance codes and students check in.</p>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock content %}

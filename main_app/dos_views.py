@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .forms import (
@@ -12,9 +13,11 @@ from .forms import (
     TimetableEntryForm,
 )
 from .models import (
+    AttendanceReport,
     Course,
     DirectorOfStudies,
     Examination,
+    LessonAttendanceSession,
     Session,
     Staff,
     Student,
@@ -289,3 +292,98 @@ def dos_view_profile(request):
         "dos_template/dos_view_profile.html",
         {"form": form, "page_title": "DOS Profile"},
     )
+
+
+def dos_lesson_attendance_reports(request):
+    """DOS views all teacher lesson attendance reports (lesson taught, attended, missed) and forwards specific teacher reports to Admin."""
+    now = timezone.now()
+    for expired in LessonAttendanceSession.objects.filter(is_active=True, expires_at__lt=now):
+        expired.finalize_and_send_to_dos()
+
+    teacher_id = request.GET.get("teacher", "").strip()
+    course_id = request.GET.get("course", "").strip()
+    status_filter = request.GET.get("status", "ALL").strip().upper()
+
+    qs = LessonAttendanceSession.objects.select_related(
+        "teacher__admin", "subject", "course", "session", "forwarded_by_dos", "attendance"
+    ).all()
+    if teacher_id.isdigit():
+        qs = qs.filter(teacher_id=int(teacher_id))
+    if course_id.isdigit():
+        qs = qs.filter(course_id=int(course_id))
+    if status_filter in ("OPEN", "SUBMITTED_TO_DOS", "FORWARDED_TO_ADMIN"):
+        qs = qs.filter(report_status=status_filter)
+
+    report_rows = []
+    for lesson in qs[:60]:
+        if lesson.report_status == "OPEN":
+            lesson.refresh_counts(save=True)
+        enrolled = list(lesson.get_enrolled_students())
+        present_ids = set(
+            AttendanceReport.objects.filter(
+                attendance=lesson.attendance,
+                attendance_status__in=("PRESENT", "TARDY"),
+            ).values_list("student_id", flat=True)
+        )
+        attended_students = [s for s in enrolled if s.id in present_ids]
+        missed_students = [s for s in enrolled if s.id not in present_ids]
+        report_rows.append({
+            "lesson": lesson,
+            "attended_students": attended_students,
+            "missed_students": missed_students,
+        })
+
+    context = {
+        "page_title": "Teacher Lesson Attendance Reports (DOS)",
+        "report_rows": report_rows,
+        "all_teachers": Staff.objects.select_related("admin", "course").order_by(
+            "admin__first_name", "admin__last_name", "admin__third_name"
+        ),
+        "all_courses": Course.objects.all(),
+        "selected_teacher_id": teacher_id,
+        "selected_course_id": course_id,
+        "selected_status": status_filter,
+        "pending_to_forward_count": LessonAttendanceSession.objects.filter(
+            report_status__in=("OPEN", "SUBMITTED_TO_DOS")
+        ).count(),
+        "forwarded_count": LessonAttendanceSession.objects.filter(
+            report_status="FORWARDED_TO_ADMIN"
+        ).count(),
+    }
+    return render(request, "dos_template/lesson_attendance_reports.html", context)
+
+
+@require_POST
+def dos_forward_lesson_report_to_admin(request, lesson_id):
+    """DOS sends a specific teacher's lesson report (lesson taught, attended, missed) to Admin."""
+    lesson = get_object_or_404(
+        LessonAttendanceSession.objects.select_related("teacher__admin", "subject", "course"),
+        id=lesson_id,
+    )
+    if lesson.is_active or lesson.report_status == "OPEN":
+        lesson.finalize_and_send_to_dos()
+    else:
+        lesson.refresh_counts(save=False)
+
+    lesson.dos_remarks = (request.POST.get("dos_remarks") or "").strip()
+    lesson.report_status = "FORWARDED_TO_ADMIN"
+    lesson.forwarded_by_dos = request.user
+    lesson.forwarded_to_admin_at = timezone.now()
+    lesson.save(
+        update_fields=[
+            "total_students",
+            "attended_count",
+            "missed_count",
+            "dos_remarks",
+            "report_status",
+            "forwarded_by_dos",
+            "forwarded_to_admin_at",
+            "updated_at",
+        ]
+    )
+    messages.success(
+        request,
+        f"Forwarded {lesson.teacher.admin.get_full_name()}'s lesson report "
+        f"('{lesson.lesson_topic}' — {lesson.attended_count} attended, {lesson.missed_count} missed) to Admin.",
+    )
+    return redirect("dos_lesson_attendance_reports")

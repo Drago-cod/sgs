@@ -81,6 +81,13 @@
                     </a>
                 </li>
                 <li class="nav-item">
+                    {% url 'admin_teacher_lesson_reports' as admin_teacher_lesson_reports %}
+                    <a href="{{admin_teacher_lesson_reports}}" class="nav-link {% if admin_teacher_lesson_reports == request.path %} active {% endif %}">
+                        <i class="nav-icon fas fa-file-alt"></i>
+                        <p>Teacher Lesson Reports</p>
+                    </a>
+                </li>
+                <li class="nav-item">
                     {% url 'elearning_classrooms' as elearning_classrooms %}
                     <a href="{{elearning_classrooms}}" class="nav-link {% if elearning_classrooms == request.path %} active {% endif %}">
                         <i class="nav-icon fas fa-video"></i>
@@ -344,6 +351,13 @@
                     <a href="{{admin_view_attendance}}" class="nav-link {% if admin_view_attendance == request.path %} active {% endif %}">
                         <i class="nav-icon fas fa-clipboard-check"></i>
                         <p>Follow Up Attendance</p>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    {% url 'dos_lesson_attendance_reports' as dos_lesson_attendance_reports %}
+                    <a href="{{dos_lesson_attendance_reports}}" class="nav-link {% if dos_lesson_attendance_reports == request.path %} active {% endif %}">
+                        <i class="nav-icon fas fa-qrcode"></i>
+                        <p>Teacher Lesson Reports</p>
                     </a>
                 </li>
                 <li class="nav-item">
@@ -755,6 +769,13 @@
                     <a href="{{student_view_result}}" class="nav-link {% if student_view_result == request.path %} active {% endif %}">
                         <i class="nav-icon fas fa-chart-bar"></i>
                         <p>View Results</p>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    {% url 'student_attendance_checkin' as student_attendance_checkin %}
+                    <a href="{{student_attendance_checkin}}" class="nav-link {% if student_attendance_checkin == request.path %} active {% endif %}">
+                        <i class="nav-icon fas fa-qrcode"></i>
+                        <p>Attendance Check-In</p>
                     </a>
                 </li>
                 <li class="nav-item">

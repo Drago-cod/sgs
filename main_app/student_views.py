@@ -62,6 +62,136 @@ def student_home(request):
     return render(request, 'student_template/home_content.html', context)
 
 
+def student_attendance_checkin(request):
+    """Student scans teacher QR or enters shared class code to mark attendance."""
+    student = get_object_or_404(Student, admin=request.user)
+    prefill_code = (request.GET.get('code') or request.POST.get('code') or '').strip().upper()
+
+    # Auto-finalize any expired sessions for this student's class
+    now = timezone.now()
+    for expired in LessonAttendanceSession.objects.filter(
+        course=student.course, is_active=True, expires_at__lt=now
+    ):
+        expired.finalize_and_send_to_dos()
+
+    if request.method == 'POST':
+        raw_code = (request.POST.get('code') or '').strip()
+        # Allow pasting full QR URL like https://.../student/attendance/checkin/?code=F2-ABC123
+        if 'code=' in raw_code:
+            raw_code = raw_code.split('code=', 1)[1].split('&', 1)[0]
+        code = raw_code.strip().upper()
+
+        if not code:
+            messages.error(request, "Please enter or scan a class attendance code.")
+            return redirect('student_attendance_checkin')
+
+        lesson = LessonAttendanceSession.objects.filter(code__iexact=code).select_related(
+            'subject', 'course', 'teacher__admin', 'attendance'
+        ).first()
+        if not lesson:
+            messages.error(request, f"Attendance code '{code}' was not found. Check with your teacher.")
+            return redirect('student_attendance_checkin')
+
+        if student.course_id != lesson.course_id:
+            messages.error(
+                request,
+                f"This code belongs to {lesson.course.name} ({lesson.subject.name}). "
+                f"You can only check in for your own class ({student.course.name if student.course else 'Unassigned'}).",
+            )
+            return redirect('student_attendance_checkin')
+
+        if not lesson.is_accepting_checkins:
+            if lesson.is_active and timezone.now() > lesson.expires_at:
+                lesson.finalize_and_send_to_dos()
+            messages.error(
+                request,
+                f"Attendance code '{lesson.code}' has expired or been closed by the teacher.",
+            )
+            return redirect('student_attendance_checkin')
+
+        report, created = AttendanceReport.objects.get_or_create(
+            attendance=lesson.attendance,
+            student=student,
+            defaults={'status': True, 'attendance_status': 'PRESENT'},
+        )
+        already_checked_in = (not created and report.attendance_status in ('PRESENT', 'TARDY'))
+        if not already_checked_in:
+            report.status = True
+            report.attendance_status = 'PRESENT'
+            report.save(update_fields=['status', 'attendance_status', 'updated_at'])
+
+        lesson.refresh_counts(save=False)
+        # Immediately surface live student attendance report to DOS
+        if not lesson.sent_to_dos_at:
+            lesson.sent_to_dos_at = timezone.now()
+        if lesson.total_students > 0 and lesson.attended_count >= lesson.total_students:
+            lesson.report_status = 'SUBMITTED_TO_DOS'
+            lesson.is_active = False
+            lesson.closed_at = timezone.now()
+        lesson.save(
+            update_fields=[
+                'total_students',
+                'attended_count',
+                'missed_count',
+                'sent_to_dos_at',
+                'report_status',
+                'is_active',
+                'closed_at',
+                'updated_at',
+            ]
+        )
+
+        if already_checked_in:
+            messages.info(
+                request,
+                f"You are already checked in for {lesson.subject.name} — {lesson.lesson_topic}.",
+            )
+        else:
+            messages.success(
+                request,
+                f"Attendance recorded! Marked PRESENT for {lesson.subject.name} "
+                f"(Lesson: {lesson.lesson_topic} · Teacher: {lesson.teacher.admin.get_full_name()}). "
+                f"Attendance report updated for DOS.",
+            )
+        return redirect('student_attendance_checkin')
+
+    active_class_sessions = LessonAttendanceSession.objects.filter(
+        course=student.course,
+        is_active=True,
+        expires_at__gte=now,
+    ).select_related('subject', 'teacher__admin', 'attendance')
+    checked_in_attendance_ids = set(
+        AttendanceReport.objects.filter(
+            student=student,
+            attendance_status__in=('PRESENT', 'TARDY'),
+        ).values_list('attendance_id', flat=True)
+    )
+    active_sessions_data = [
+        {
+            'session': ls,
+            'already_checked_in': ls.attendance_id in checked_in_attendance_ids,
+        }
+        for ls in active_class_sessions
+    ]
+    recent_checkins = AttendanceReport.objects.filter(
+        student=student,
+        attendance__lesson_session__isnull=False,
+    ).select_related(
+        'attendance__subject',
+        'attendance__lesson_session__teacher__admin',
+        'attendance__lesson_session',
+    ).order_by('-attendance__date', '-updated_at')[:12]
+
+    context = {
+        'page_title': 'Class Attendance Check-In (Code / QR)',
+        'prefill_code': prefill_code,
+        'active_sessions_data': active_sessions_data,
+        'recent_checkins': recent_checkins,
+        'student': student,
+    }
+    return render(request, 'student_template/student_attendance_checkin.html', context)
+
+
 @ csrf_exempt
 def student_view_attendance(request):
     student = get_object_or_404(Student, admin=request.user)

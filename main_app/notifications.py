@@ -26,6 +26,7 @@ from .models import (
     FeedbackStudent,
     LeaveReportStaff,
     LeaveReportStudent,
+    LessonAttendanceSession,
     NotificationStaff,
     NotificationStudent,
     Staff,
@@ -114,6 +115,29 @@ def get_user_notifications(user, limit=30):
                 "link": reverse("staff_feedback_message"),
             })
 
+        for lr in LessonAttendanceSession.objects.filter(
+            report_status="FORWARDED_TO_ADMIN", admin_acknowledged=False
+        ).select_related("teacher__admin", "subject", "course", "forwarded_by_dos").order_by(
+            "-forwarded_to_admin_at"
+        )[:8]:
+            items.append({
+                "id": lr.id,
+                "kind": "info_link",
+                "category": "Teacher Lesson Report (DOS)",
+                "severity": "HIGH" if lr.missed_count > 0 else "MEDIUM",
+                "icon": "fa-chalkboard-teacher",
+                "title": f"{lr.teacher.admin.get_full_name()} — {lr.subject.name} ({lr.course.name})",
+                "message": (
+                    f"Lesson taught: {lr.lesson_topic} · Attended: {lr.attended_count} · "
+                    f"Missed: {lr.missed_count} (of {lr.total_students})."
+                    + (f" DOS Remarks: {lr.dos_remarks}" if lr.dos_remarks else "")
+                ),
+                "created_at": lr.forwarded_to_admin_at or lr.updated_at,
+                "is_unread": True,
+                "needs_action": True,
+                "link": reverse("admin_teacher_lesson_reports"),
+            })
+
     # 2. Director of Studies (DOS) — STUDENT AFFAIRS & ACADEMICS
     elif role == "4":
         for alert in AIAttendanceNotification.objects.filter(
@@ -169,6 +193,26 @@ def get_user_notifications(user, limit=30):
                 "is_unread": True,
                 "needs_action": True,
                 "link": reverse("student_feedback_message"),
+            })
+
+        for lr in LessonAttendanceSession.objects.filter(
+            report_status="SUBMITTED_TO_DOS"
+        ).select_related("teacher__admin", "subject", "course").order_by("-sent_to_dos_at")[:8]:
+            items.append({
+                "id": lr.id,
+                "kind": "info_link",
+                "category": "Lesson Attendance Report",
+                "severity": "HIGH",
+                "icon": "fa-qrcode",
+                "title": f"{lr.teacher.admin.get_full_name()} — {lr.subject.name} ({lr.course.name})",
+                "message": (
+                    f"Lesson taught: {lr.lesson_topic} · Attended: {lr.attended_count} · "
+                    f"Missed: {lr.missed_count} — Ready to forward to Admin."
+                ),
+                "created_at": lr.sent_to_dos_at or lr.updated_at,
+                "is_unread": True,
+                "needs_action": True,
+                "link": reverse("dos_lesson_attendance_reports"),
             })
 
         for exam in Examination.objects.filter(

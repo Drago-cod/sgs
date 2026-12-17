@@ -31,7 +31,7 @@ from reportlab.lib.pagesizes import letter
 from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import inch
-from datetime import datetime
+from datetime import datetime, timedelta
 import requests
 from reportlab.lib.enums import TA_LEFT
 from reportlab.platypus.flowables import Image
@@ -77,17 +77,212 @@ def staff_home(request):
     return render(request, 'staff_template/home_content.html', context)
 
 
+def _finalize_expired_lesson_sessions(qs=None):
+    """Auto-finalize expired code attendance sessions so reports reach DOS promptly."""
+    now = timezone.now()
+    base = qs if qs is not None else LessonAttendanceSession.objects.all()
+    for lesson in base.filter(is_active=True, expires_at__lt=now):
+        lesson.finalize_and_send_to_dos()
+
+
 def staff_take_attendance(request):
     staff = get_object_or_404(Staff, admin=request.user)
-    subjects = Subject.objects.filter(staff_id=staff)
+    subjects = Subject.objects.filter(staff_id=staff).select_related('course')
     sessions = Session.objects.all()
+    _finalize_expired_lesson_sessions(LessonAttendanceSession.objects.filter(teacher=staff))
+
+    active_sessions = LessonAttendanceSession.objects.filter(
+        teacher=staff, is_active=True
+    ).select_related('subject', 'course', 'session').order_by('-created_at')
+    for ls in active_sessions:
+        ls.refresh_counts(save=True)
+
+    recent_lesson_sessions = LessonAttendanceSession.objects.filter(
+        teacher=staff
+    ).select_related('subject', 'course', 'session', 'forwarded_by_dos')[:15]
+
+    active_session = active_sessions.first()
+    active_checkin_url = ""
+    active_checked_in = []
+    if active_session:
+        active_checkin_url = (
+            request.build_absolute_uri(reverse('student_attendance_checkin'))
+            + f"?code={active_session.code}"
+        )
+        active_checked_in = list(
+            AttendanceReport.objects.filter(
+                attendance=active_session.attendance,
+                attendance_status__in=('PRESENT', 'TARDY'),
+            ).select_related('student__admin').order_by('-updated_at')
+        )
+
     context = {
         'subjects': subjects,
         'sessions': sessions,
-        'page_title': 'Take Attendance'
+        'active_session': active_session,
+        'active_checkin_url': active_checkin_url,
+        'active_checked_in': active_checked_in,
+        'recent_lesson_sessions': recent_lesson_sessions,
+        'today_str': timezone.localdate().isoformat(),
+        'page_title': 'Take Attendance (Class Code / QR)'
     }
 
     return render(request, 'staff_template/staff_take_attendance.html', context)
+
+
+@require_POST
+def staff_generate_attendance_code(request):
+    """Teacher starts a class attendance session, generates a unique class code/QR, and notifies class students."""
+    staff = get_object_or_404(Staff, admin=request.user)
+    subject_id = request.POST.get('subject')
+    session_id = request.POST.get('session')
+    lesson_topic = (request.POST.get('lesson_topic') or '').strip()
+    lesson_notes = (request.POST.get('lesson_notes') or '').strip()
+    date_str = (request.POST.get('date') or '').strip()
+    try:
+        duration_minutes = int(request.POST.get('duration_minutes') or 30)
+    except (TypeError, ValueError):
+        duration_minutes = 30
+    duration_minutes = max(5, min(180, duration_minutes))
+
+    if not subject_id or not session_id or not lesson_topic:
+        messages.error(request, "Please select Subject, Term, and enter the Lesson Taught (Topic).")
+        return redirect('staff_take_attendance')
+
+    subject = get_object_or_404(Subject, id=subject_id, staff=staff)
+    term_session = get_object_or_404(Session, id=session_id)
+    att_date = timezone.localdate()
+    if date_str:
+        try:
+            att_date = datetime.strptime(date_str, "%Y-%m-%d").date()
+        except ValueError:
+            pass
+
+    attendance, _ = Attendance.objects.get_or_create(
+        session=term_session,
+        subject=subject,
+        date=att_date,
+    )
+
+    # Generate unique class-prefixed code (e.g., F2-8K4M9P)
+    prefix = "".join(ch for ch in subject.course.name.upper() if ch.isalnum())[:3] or "CLS"
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    import secrets as _secrets
+    code = f"{prefix}-{''.join(_secrets.choice(alphabet) for _ in range(6))}"
+    while LessonAttendanceSession.objects.filter(code=code).exists():
+        code = f"{prefix}-{''.join(_secrets.choice(alphabet) for _ in range(6))}"
+
+    expires_at = timezone.now() + timedelta(minutes=duration_minutes)
+    lesson, created = LessonAttendanceSession.objects.update_or_create(
+        attendance=attendance,
+        defaults={
+            'teacher': staff,
+            'subject': subject,
+            'course': subject.course,
+            'session': term_session,
+            'date': att_date,
+            'lesson_topic': lesson_topic,
+            'lesson_notes': lesson_notes,
+            'code': code,
+            'is_active': True,
+            'expires_at': expires_at,
+            'closed_at': None,
+            'report_status': 'OPEN',
+        },
+    )
+    lesson.refresh_counts(save=True)
+    auto_record_teacher_activity(staff, att_date)
+
+    # Notify enrolled students in this specific class with the attendance code
+    enrolled_students = lesson.get_enrolled_students()
+    NotificationStudent.objects.bulk_create([
+        NotificationStudent(
+            student=stu,
+            message=(
+                f"Attendance code for {subject.name} ({subject.course.name}) — "
+                f"Lesson: {lesson_topic}. Code: {lesson.code} (valid {duration_minutes} min)."
+            ),
+        )
+        for stu in enrolled_students
+    ])
+
+    messages.success(
+        request,
+        f"Attendance code {lesson.code} generated for {subject.course.name} — {subject.name} "
+        f"(Lesson: {lesson_topic}). Share the code or QR with your students!",
+    )
+    return redirect('staff_take_attendance')
+
+
+def staff_attendance_code_qr(request, lesson_id):
+    """Serve a genuine ISO-standard SVG QR code encoding the student check-in URL + code."""
+    staff = get_object_or_404(Staff, admin=request.user)
+    lesson = get_object_or_404(LessonAttendanceSession, id=lesson_id, teacher=staff)
+    checkin_url = (
+        request.build_absolute_uri(reverse('student_attendance_checkin'))
+        + f"?code={lesson.code}"
+    )
+    from reportlab.graphics.barcode.qr import QrCodeWidget
+    from reportlab.graphics.shapes import Drawing
+    from reportlab.graphics import renderSVG
+
+    qr_widget = QrCodeWidget(checkin_url)
+    bounds = qr_widget.getBounds()
+    w = bounds[2] - bounds[0]
+    h = bounds[3] - bounds[1]
+    size = 220.0
+    drawing = Drawing(size, size, transform=[size / w, 0, 0, size / h, 0, 0])
+    drawing.add(qr_widget)
+    svg_str = renderSVG.drawToString(drawing)
+    return HttpResponse(svg_str, content_type='image/svg+xml')
+
+
+def staff_attendance_code_status(request, lesson_id):
+    """Live polling endpoint so the teacher sees students checking in in real time."""
+    staff = get_object_or_404(Staff, admin=request.user)
+    lesson = get_object_or_404(LessonAttendanceSession, id=lesson_id, teacher=staff)
+    if lesson.is_active and timezone.now() > lesson.expires_at:
+        lesson.finalize_and_send_to_dos()
+    else:
+        lesson.refresh_counts(save=True)
+    checked_in = [
+        {
+            "name": r.student.admin.get_full_name(),
+            "time": timezone.localtime(r.updated_at).strftime("%H:%M:%S"),
+        }
+        for r in AttendanceReport.objects.filter(
+            attendance=lesson.attendance,
+            attendance_status__in=('PRESENT', 'TARDY'),
+        ).select_related('student__admin').order_by('-updated_at')
+    ]
+    return JsonResponse({
+        "is_active": lesson.is_accepting_checkins,
+        "report_status": lesson.report_status,
+        "total_students": lesson.total_students,
+        "attended_count": lesson.attended_count,
+        "missed_count": lesson.missed_count,
+        "attendance_rate": lesson.attendance_rate,
+        "checked_in": checked_in,
+    })
+
+
+@require_POST
+def staff_close_and_send_to_dos(request, lesson_id):
+    """Close student check-ins, mark absent students, and send the lesson attendance report to DOS."""
+    staff = get_object_or_404(Staff, admin=request.user)
+    lesson = get_object_or_404(LessonAttendanceSession, id=lesson_id, teacher=staff)
+    lesson.finalize_and_send_to_dos()
+    auto_record_teacher_activity(staff, lesson.date)
+    analyze_teacher_attendance(staff, reference_date=lesson.date, create_alerts=True)
+    for stu in lesson.get_enrolled_students():
+        analyze_student_attendance(stu, reference_date=lesson.date, create_alerts=True, actor=request.user)
+
+    messages.success(
+        request,
+        f"Attendance closed & report sent to Director of Studies (DOS): "
+        f"'{lesson.lesson_topic}' — {lesson.attended_count} attended, {lesson.missed_count} missed.",
+    )
+    return redirect('staff_take_attendance')
 
 
 @csrf_exempt
