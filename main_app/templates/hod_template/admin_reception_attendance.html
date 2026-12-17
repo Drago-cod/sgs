@@ -30,11 +30,11 @@
         <form method="get" class="row align-items-end">
           <div class="col-md-3 mb-2">
             <label class="small font-weight-bold mb-1">Date</label>
-            <input type="date" name="date" value="{{ selected_date|date:'Y-m-d' }}" class="form-control form-control-sm">
+            <input type="date" name="date" value="{{ selected_date|date:'Y-m-d' }}" class="form-control form-control-sm" title="Date" aria-label="Date">
           </div>
           <div class="col-md-3 mb-2">
             <label class="small font-weight-bold mb-1">Personnel Group</label>
-            <select name="group" class="form-control form-control-sm">
+            <select name="group" class="form-control form-control-sm" title="Group" aria-label="Group">
               <option value="ALL" {% if role_group == 'ALL' %}selected{% endif %}>All (Staff, DOS &amp; Bursar)</option>
               <option value="STAFF" {% if role_group == 'STAFF' %}selected{% endif %}>Teaching Staff Only</option>
               <option value="LEADERSHIP" {% if role_group == 'LEADERSHIP' %}selected{% endif %}>DOS &amp; Bursar Only</option>
@@ -44,7 +44,7 @@
           </div>
           <div class="col-md-4 mb-2">
             <label class="small font-weight-bold mb-1">Specific Person</label>
-            <select name="user" class="form-control form-control-sm">
+            <select name="user" class="form-control form-control-sm" title="User" aria-label="User">
               <option value="">All Personnel</option>
               {% for u in all_personnel %}
               <option value="{{ u.id }}" {% if selected_user_id == u.id|stringformat:"s" %}selected{% endif %}>

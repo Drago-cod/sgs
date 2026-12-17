@@ -100,7 +100,7 @@
           <button type="button" id="btnStartRec" class="btn btn-info btn-xs"><i class="fas fa-record-vinyl mr-1"></i>Record Lesson</button>
           <button type="button" id="btnPauseRec" class="btn btn-secondary btn-xs d-none"><i class="fas fa-pause mr-1"></i>Pause</button>
           <button type="button" id="btnStopRec" class="btn btn-danger btn-xs d-none"><i class="fas fa-stop mr-1"></i>Stop &amp; Save</button>
-          <a href="{% url 'elearning_classroom_attendance' classroom.id %}" target="_blank" class="btn btn-secondary btn-xs"><i class="fas fa-clipboard-check mr-1"></i>Attendance</a>
+          <a href="{% url 'elearning_classroom_attendance' classroom.id %}" target="_blank" class="btn btn-secondary btn-xs" rel="noopener noreferrer"><i class="fas fa-clipboard-check mr-1"></i>Attendance</a>
           {% endif %}
           <form method="post" action="{% url 'elearning_classroom_control' classroom.id %}" class="d-inline" onsubmit="return confirm('{% if classroom.is_staff_meeting %}End this staff meeting now?{% else %}End this lesson and synchronize attendance to SGS?{% endif %}')">
             {% csrf_token %}
@@ -192,12 +192,12 @@
                 {% if classroom.supporting_material %}
                 <div class="border rounded p-3 mb-3 d-flex justify-content-between align-items-center">
                   <div><strong>Lesson Attachment</strong><div class="small text-muted">Uploaded specifically for this virtual class</div></div>
-                  <a href="{{ classroom.supporting_material.url }}" target="_blank" class="btn btn-primary btn-xs"><i class="fas fa-file-download mr-1"></i>Open Presentation / File</a>
+                  <a href="{{ classroom.supporting_material.url }}" target="_blank" class="btn btn-primary btn-xs" rel="noopener noreferrer"><i class="fas fa-file-download mr-1"></i>Open Presentation / File</a>
                 </div>
                 {% endif %}
                 <div class="list-group list-group-flush">
                   {% for m in lesson_materials %}
-                  <a href="{% url 'elearning_open_material' m.id %}" target="_blank" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                  <a href="{% url 'elearning_open_material' m.id %}" target="_blank" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" rel="noopener noreferrer">
                     <div><span class="badge badge-secondary mr-1">{{ m.material_type }}</span><strong>{{ m.title }}</strong></div>
                     <i class="fas fa-external-link-alt text-muted small"></i>
                   </a>
@@ -232,9 +232,9 @@
             <form id="vcChatForm">
               {% csrf_token %}
               <div class="input-group input-group-sm mb-1">
-                <input type="text" id="vcChatInput" class="form-control" placeholder="Ask a question or post in class chat..." required>
+                <input type="text" id="vcChatInput" class="form-control" placeholder="Ask a question or post in class chat..." required title="Ask a question or post in class chat..." aria-label="Ask a question or post in class chat...">
                 <div class="input-group-append">
-                  <button type="submit" class="btn btn-primary"><i class="fas fa-paper-plane"></i></button>
+                  <button type="submit" class="btn btn-primary" title="Send" aria-label="Send"><i class="fas fa-paper-plane"></i></button>
                 </div>
               </div>
               <div class="form-check small">
@@ -291,7 +291,7 @@
       document.getElementById("jitsiMount").innerHTML =
         '<div class="p-5 text-center text-white"><h5>WebRTC Engine Ready</h5>' +
         '<p class="small text-muted">Click Pop-Out Video above to launch the encrypted WebRTC classroom directly.</p>' +
-        '<a href="https://' + jitsiDomain + '/' + roomCode + '" target="_blank" class="btn btn-info btn-sm">Launch Video Room</a></div>';
+        '<a href="https://' + jitsiDomain + '/' + roomCode + '" target="_blank" class="btn btn-info btn-sm" rel="noopener noreferrer">Launch Video Room</a></div>';
     }
   } catch (err) {
     console.warn("Jitsi init notice:", err);

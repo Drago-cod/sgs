@@ -25,7 +25,7 @@
         <form method="get" class="row align-items-end">
           <div class="col-md-4 mb-2">
             <label class="small font-weight-bold mb-1">Specific Teacher</label>
-            <select name="teacher" class="form-control form-control-sm">
+            <select name="teacher" class="form-control form-control-sm" title="Teacher" aria-label="Teacher">
               <option value="">All Teachers</option>
               {% for t in all_teachers %}
               <option value="{{ t.id }}" {% if selected_teacher_id == t.id|stringformat:"s" %}selected{% endif %}>{{ t.admin.get_full_name }}</option>
@@ -34,7 +34,7 @@
           </div>
           <div class="col-md-3 mb-2">
             <label class="small font-weight-bold mb-1">Class</label>
-            <select name="course" class="form-control form-control-sm">
+            <select name="course" class="form-control form-control-sm" title="Course" aria-label="Course">
               <option value="">All Classes</option>
               {% for c in all_courses %}
               <option value="{{ c.id }}" {% if selected_course_id == c.id|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
@@ -43,7 +43,7 @@
           </div>
           <div class="col-md-3 mb-2">
             <label class="small font-weight-bold mb-1">Review Status</label>
-            <select name="ack" class="form-control form-control-sm">
+            <select name="ack" class="form-control form-control-sm" title="Ack" aria-label="Ack">
               <option value="ALL" {% if selected_ack == 'ALL' %}selected{% endif %}>All Forwarded Reports</option>
               <option value="PENDING" {% if selected_ack == 'PENDING' %}selected{% endif %}>Awaiting Acknowledgement</option>
               <option value="ACKNOWLEDGED" {% if selected_ack == 'ACKNOWLEDGED' %}selected{% endif %}>Acknowledged</option>
@@ -141,7 +141,7 @@
                 {% else %}
                 <form method="post" action="{% url 'admin_acknowledge_lesson_report' r.id %}">
                   {% csrf_token %}
-                  <input type="text" name="admin_notes" class="form-control form-control-sm mb-1" placeholder="Optional note...">
+                  <input type="text" name="admin_notes" class="form-control form-control-sm mb-1" placeholder="Optional note..." title="Optional note..." aria-label="Optional note...">
                   <button type="submit" class="btn btn-xs btn-success btn-block">
                     <i class="fas fa-check mr-1"></i> Acknowledge
                   </button>

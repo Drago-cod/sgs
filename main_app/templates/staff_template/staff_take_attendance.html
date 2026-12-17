@@ -51,7 +51,7 @@
               </p>
               <div class="form-group">
                 <label class="font-weight-bold">Subject &amp; Class *</label>
-                <select name="subject" class="form-control" required>
+                <select name="subject" class="form-control" required title="Subject" aria-label="Subject">
                   <option value="">— Select Assigned Subject —</option>
                   {% for s in subjects %}
                   <option value="{{ s.id }}">{{ s.name }} — {{ s.course.name }}</option>
@@ -61,7 +61,7 @@
               <div class="form-row">
                 <div class="form-group col-md-7">
                   <label class="font-weight-bold">Academic Term *</label>
-                  <select name="session" class="form-control" required>
+                  <select name="session" class="form-control" required title="Session" aria-label="Session">
                     <option value="">— Select Term —</option>
                     {% for term in sessions %}
                     <option value="{{ term.id }}">{{ term }}</option>
@@ -70,20 +70,20 @@
                 </div>
                 <div class="form-group col-md-5">
                   <label class="font-weight-bold">Date *</label>
-                  <input type="date" name="date" class="form-control" value="{{ today_str }}" required>
+                  <input type="date" name="date" class="form-control" value="{{ today_str }}" required title="Date" aria-label="Date">
                 </div>
               </div>
               <div class="form-group">
                 <label class="font-weight-bold">Lesson Taught (Topic) *</label>
-                <input type="text" name="lesson_topic" class="form-control" placeholder="e.g. Quadratic Equations & Factoring" required>
+                <input type="text" name="lesson_topic" class="form-control" placeholder="e.g. Quadratic Equations & Factoring" required title="E.g. Quadratic Equations &amp; Factoring" aria-label="E.g. Quadratic Equations &amp; Factoring">
               </div>
               <div class="form-group">
                 <label class="font-weight-bold">Brief Lesson Summary <small class="text-muted">(Optional)</small></label>
-                <textarea name="lesson_notes" rows="2" class="form-control" placeholder="Key objectives or subtopics covered in class..."></textarea>
+                <textarea name="lesson_notes" rows="2" class="form-control" placeholder="Key objectives or subtopics covered in class..." title="Key objectives or subtopics covered in class..." aria-label="Key objectives or subtopics covered in class..."></textarea>
               </div>
               <div class="form-group mb-0">
                 <label class="font-weight-bold">Code Validity Window</label>
-                <select name="duration_minutes" class="form-control">
+                <select name="duration_minutes" class="form-control" title="Duration minutes" aria-label="Duration minutes">
                   <option value="15">15 Minutes</option>
                   <option value="30" selected>30 Minutes (Recommended)</option>
                   <option value="45">45 Minutes</option>
@@ -271,14 +271,14 @@
       <div class="card-header">
         <h3 class="card-title mb-0"><i class="fas fa-list-check mr-2"></i> Manual Roll Call (Backup)</h3>
         <div class="card-tools">
-          <button type="button" class="btn btn-tool" data-card-widget="collapse"><i class="fas fa-plus"></i></button>
+          <button type="button" class="btn btn-tool" data-card-widget="collapse" title="Add" aria-label="Add"><i class="fas fa-plus"></i></button>
         </div>
       </div>
       <div class="card-body">
         <div class="row">
           <div class="col-md-5 form-group">
             <label>Subject</label>
-            <select name="subject" class="form-control" id="subject">
+            <select name="subject" class="form-control" id="subject" title="Subject" aria-label="Subject">
               <option value="">----</option>
               {% for subject in subjects %}
               <option value="{{ subject.id }}">{{ subject.name }} ({{ subject.course.name }})</option>
@@ -287,7 +287,7 @@
           </div>
           <div class="col-md-5 form-group">
             <label>Term</label>
-            <select name="session" id="session" class="form-control">
+            <select name="session" id="session" class="form-control" title="Session" aria-label="Session">
               <option value="">----</option>
               {% for session in sessions %}
               <option value="{{ session.id }}">{{ session }}</option>

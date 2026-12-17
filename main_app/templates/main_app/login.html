@@ -1,4 +1,3 @@
-{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 
@@ -7,6 +6,7 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <title>JASS — Sign In</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+  {% load static %}
     <script>
         (function () {
             try {
@@ -219,8 +219,8 @@
             width: 100%;
             max-width: 960px;
             background: rgba(255, 255, 255, 0.92);
-            backdrop-filter: blur(14px);
             -webkit-backdrop-filter: blur(14px);
+            backdrop-filter: blur(14px);
             border: 1px solid var(--sgs-border);
             border-radius: 20px;
             box-shadow: 0 24px 60px rgba(20, 36, 58, 0.14), 0 4px 16px rgba(20, 36, 58, 0.06);

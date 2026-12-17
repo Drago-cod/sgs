@@ -23,7 +23,7 @@
 
                         <div class="form-group">
                             <label>Subject</label>
-                            <select name="subject" class="form-control" id='subject'>
+                            <select name="subject" class="form-control" id='subject' title="Subject" aria-label="Subject">
                                 <option value="">----</option>
                                 {% for subject in subjects  %}
                                 <option value="{{subject.id}}">{{subject.name}}</option>
@@ -34,7 +34,7 @@
 
                         <div class="form-group">
                             <label>Term</label>
-                            <select name="session" id='session' class="form-control">
+                            <select name="session" id='session' class="form-control" title="Session" aria-label="Session">
                                 <option value="">----</option>
                                 {% for session in sessions  %}
                                 <option value="{{session.id}}">{{session}} </option>

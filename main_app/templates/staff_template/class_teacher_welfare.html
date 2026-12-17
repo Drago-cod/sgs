@@ -60,7 +60,7 @@
                                     <td>
                                         <form method="post" action="{% url 'class_teacher_update_welfare_status' rec.id %}">
                                             {% csrf_token %}
-                                            <select name="status" class="form-control form-control-sm mb-1" onchange="this.form.submit()">
+                                            <select name="status" class="form-control form-control-sm mb-1" onchange="this.form.submit()" title="Status" aria-label="Status">
                                                 {% for code, label in rec.STATUS_CHOICES %}
                                                 <option value="{{ code }}" {% if rec.status == code %}selected{% endif %}>{{ label }}</option>
                                                 {% endfor %}

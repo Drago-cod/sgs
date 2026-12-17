@@ -10,21 +10,21 @@
         <form method="get" class="row align-items-end">
           <div class="col-md-3 mb-2">
             <label class="small">Class (S1–S4)</label>
-            <select name="course" class="form-control form-control-sm">
+            <select name="course" class="form-control form-control-sm" title="Course" aria-label="Course">
               <option value="">All Classes</option>
               {% for c in courses %}<option value="{{ c.id }}" {% if selected_course == c.id|stringformat:'s' %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
             </select>
           </div>
           <div class="col-md-3 mb-2">
             <label class="small">Subject</label>
-            <select name="subject" class="form-control form-control-sm">
+            <select name="subject" class="form-control form-control-sm" title="Subject" aria-label="Subject">
               <option value="">All Subjects</option>
               {% for s in subjects %}<option value="{{ s.id }}" {% if selected_subject == s.id|stringformat:'s' %}selected{% endif %}>{{ s.name }} ({{ s.course.name }})</option>{% endfor %}
             </select>
           </div>
           <div class="col-md-2 mb-2">
             <label class="small">Academic Term</label>
-            <select name="term" class="form-control form-control-sm">
+            <select name="term" class="form-control form-control-sm" title="Term" aria-label="Term">
               <option value="">All Terms</option>
               {% for t in terms %}<option value="{{ t.id }}" {% if selected_term == t.id|stringformat:'s' %}selected{% endif %}>{{ t }}</option>{% endfor %}
             </select>

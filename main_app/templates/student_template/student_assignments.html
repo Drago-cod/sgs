@@ -68,7 +68,7 @@
                     </small>
                     <div class="d-flex" style="gap:8px;">
                         {% if sub %}
-                        <a href="{% url 'assignment_submission_document' sub.id %}" class="btn btn-xs btn-outline-secondary" target="_blank">
+                        <a href="{% url 'assignment_submission_document' sub.id %}" class="btn btn-xs btn-outline-secondary" target="_blank" rel="noopener noreferrer">
                             <i class="fas fa-file-alt mr-1"></i> View Document
                         </a>
                         {% endif %}

@@ -21,7 +21,7 @@
 
                         <div class="form-group">
                             <label>Subject</label>
-                            <select name="subject" class="form-control" id='subject'>
+                            <select name="subject" class="form-control" id='subject' title="Subject" aria-label="Subject">
                                 <option value="">----</option>
                                 {% for subject in subjects  %}
                                 <option value="{{subject.id}}">{{subject.name}}</option>
@@ -30,7 +30,7 @@
                         </div>
                         <div class="form-group">
                             <label>Term</label>
-                            <select name="session" class="form-control" id='session'>
+                            <select name="session" class="form-control" id='session' title="Session" aria-label="Session">
                                 <option value="">----</option>
                                 {% for session in sessions  %}
                                 <option value="{{session.id}}">{{session}}</option>
@@ -49,7 +49,7 @@
                             <div class="form-group" style="display: none;" id="attendance_block">
                             <div class="form-group">
                                 <label>Attendance Date</label>
-                                <select name="attendance_date" id='attendance_date' class="form-control">
+                                <select name="attendance_date" id='attendance_date' class="form-control" title="Attendance date" aria-label="Attendance date">
                                
                                 </select>
                             </div>

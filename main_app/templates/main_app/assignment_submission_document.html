@@ -1,9 +1,9 @@
-{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% load static %}
     <title>JASS Document — {{ page_title }}</title>
     <style>
         body { font: 15px/1.6 Georgia, "Times New Roman", serif; color: #222; background: #f4f6f9; margin: 0; padding: 24px; }
@@ -54,7 +54,7 @@
         {% if submission.uploaded_file %}
         <div style="font-family:Arial,sans-serif;font-size:13px;margin-bottom:16px;">
             <strong>Attached File:</strong>
-            <a href="{{ submission.uploaded_file.url }}" target="_blank">{{ submission.uploaded_file.name }}</a>
+            <a href="{{ submission.uploaded_file.url }}" target="_blank" rel="noopener noreferrer">{{ submission.uploaded_file.name }}</a>
         </div>
         {% endif %}
 

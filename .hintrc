@@ -1,0 +1,45 @@
+{
+  "extends": [
+    "development"
+  ],
+  "hints": {
+    "no-inline-styles": "off",
+    "apple-touch-icons": "off",
+    "manifest-exists": "off",
+    "compat-api/css": [
+      "default",
+      {
+        "ignore": [
+          "backdrop-filter",
+          "user-select",
+          "-webkit-print-color-adjust",
+          "print-color-adjust",
+          "color-scheme"
+        ]
+      }
+    ],
+    "compat-api/html": [
+      "default",
+      {
+        "ignore": [
+          "meta[name=theme-color]"
+        ]
+      }
+    ],
+    "axe/parsing": "off"
+  },
+  "ignoredUrls": [
+    {
+      "domain": "staticfiles/.*",
+      "hints": ["*"]
+    },
+    {
+      "domain": "static/plugins/.*",
+      "hints": ["*"]
+    },
+    {
+      "domain": "main_app/static/plugins/.*",
+      "hints": ["*"]
+    }
+  ]
+}

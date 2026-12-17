@@ -106,12 +106,12 @@
                   {% csrf_token %}
                   <input type="hidden" name="action" value="override_attendance">
                   <input type="hidden" name="student_id" value="{{ row.student.id }}">
-                  <select name="status" class="form-control form-control-sm">
+                  <select name="status" class="form-control form-control-sm" title="Status" aria-label="Status">
                     {% for code, label in status_choices %}
                     <option value="{{ code }}" {% if row.record and row.record.status == code %}selected{% endif %}>{{ label }}</option>
                     {% endfor %}
                   </select>
-                  <input type="text" name="note" class="form-control form-control-sm" placeholder="Reason..." style="max-width:110px;">
+                  <input type="text" name="note" class="form-control form-control-sm" placeholder="Reason..." style="max-width:110px;" title="Reason..." aria-label="Reason...">
                   <button type="submit" class="btn btn-xs btn-primary">Save</button>
                 </form>
               </td>

@@ -89,11 +89,11 @@
                             </h6>
                             <div class="d-flex" style="gap:6px;">
                                 {% if sub.uploaded_file %}
-                                <a href="{{ sub.uploaded_file.url }}" target="_blank" class="btn btn-xs btn-outline-info">
+                                <a href="{{ sub.uploaded_file.url }}" target="_blank" class="btn btn-xs btn-outline-info" rel="noopener noreferrer">
                                     <i class="fas fa-download mr-1"></i> Download File
                                 </a>
                                 {% endif %}
-                                <a href="{% url 'assignment_submission_document' sub.id %}" target="_blank" class="btn btn-xs btn-outline-primary">
+                                <a href="{% url 'assignment_submission_document' sub.id %}" target="_blank" class="btn btn-xs btn-outline-primary" rel="noopener noreferrer">
                                     <i class="fas fa-print mr-1"></i> Official Document View
                                 </a>
                             </div>
@@ -113,12 +113,12 @@
                                 <div class="col-md-3 mb-2">
                                     <label class="small font-weight-bold mb-1">Score (out of {{ assignment.max_score|floatformat:0 }})</label>
                                     <input type="number" step="0.5" min="0" max="{{ assignment.max_score }}" name="score"
-                                           value="{{ sub.score|default:'' }}" class="form-control form-control-sm" placeholder="0 - {{ assignment.max_score|floatformat:0 }}">
+                                           value="{{ sub.score|default:'' }}" class="form-control form-control-sm" placeholder="0 - {{ assignment.max_score|floatformat:0 }}" title="0" aria-label="0">
                                 </div>
                                 <div class="col-md-5 mb-2">
                                     <label class="small font-weight-bold mb-1">Teacher Feedback</label>
                                     <input type="text" name="teacher_feedback" value="{{ sub.teacher_feedback }}"
-                                           class="form-control form-control-sm" placeholder="Feedback or revision instructions...">
+                                           class="form-control form-control-sm" placeholder="Feedback or revision instructions..." title="Feedback or revision instructions..." aria-label="Feedback or revision instructions...">
                                 </div>
                                 <div class="col-md-4 mb-2 d-flex" style="gap:6px;">
                                     <button type="submit" name="action" value="grade" class="btn btn-sm btn-success flex-fill">
@@ -148,9 +148,9 @@
                             <input type="hidden" name="action" value="private_comment">
                             <input type="hidden" name="submission_id" value="{{ sub.id }}">
                             <div class="input-group input-group-sm">
-                                <input type="text" name="body" class="form-control" placeholder="Send private comment to {{ stu.admin.first_name }}..." required>
+                                <input type="text" name="body" class="form-control" placeholder="Send private comment to {{ stu.admin.first_name }}..." required title="Send private comment to ..." aria-label="Send private comment to ...">
                                 <div class="input-group-append">
-                                    <button type="submit" class="btn btn-outline-primary"><i class="fas fa-paper-plane"></i></button>
+                                    <button type="submit" class="btn btn-outline-primary" title="Send" aria-label="Send"><i class="fas fa-paper-plane"></i></button>
                                 </div>
                             </div>
                         </form>
@@ -187,9 +187,9 @@
                             {% csrf_token %}
                             <input type="hidden" name="action" value="class_comment">
                             <div class="input-group input-group-sm">
-                                <input type="text" name="body" class="form-control" placeholder="Post comment to class..." required>
+                                <input type="text" name="body" class="form-control" placeholder="Post comment to class..." required title="Post comment to class..." aria-label="Post comment to class...">
                                 <div class="input-group-append">
-                                    <button type="submit" class="btn btn-primary"><i class="fas fa-paper-plane"></i></button>
+                                    <button type="submit" class="btn btn-primary" title="Send" aria-label="Send"><i class="fas fa-paper-plane"></i></button>
                                 </div>
                             </div>
                         </form>

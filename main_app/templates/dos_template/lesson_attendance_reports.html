@@ -17,7 +17,7 @@
         <form method="get" class="row align-items-end">
           <div class="col-md-4 mb-2">
             <label class="small font-weight-bold mb-1">Teacher</label>
-            <select name="teacher" class="form-control form-control-sm">
+            <select name="teacher" class="form-control form-control-sm" title="Teacher" aria-label="Teacher">
               <option value="">All Teachers</option>
               {% for t in all_teachers %}
               <option value="{{ t.id }}" {% if selected_teacher_id == t.id|stringformat:"s" %}selected{% endif %}>{{ t.admin.get_full_name }}</option>
@@ -26,7 +26,7 @@
           </div>
           <div class="col-md-3 mb-2">
             <label class="small font-weight-bold mb-1">Class</label>
-            <select name="course" class="form-control form-control-sm">
+            <select name="course" class="form-control form-control-sm" title="Course" aria-label="Course">
               <option value="">All Classes</option>
               {% for c in all_courses %}
               <option value="{{ c.id }}" {% if selected_course_id == c.id|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
@@ -35,7 +35,7 @@
           </div>
           <div class="col-md-3 mb-2">
             <label class="small font-weight-bold mb-1">Report Status</label>
-            <select name="status" class="form-control form-control-sm">
+            <select name="status" class="form-control form-control-sm" title="Status" aria-label="Status">
               <option value="ALL" {% if selected_status == 'ALL' %}selected{% endif %}>All Statuses</option>
               <option value="SUBMITTED_TO_DOS" {% if selected_status == 'SUBMITTED_TO_DOS' %}selected{% endif %}>Submitted to DOS</option>
               <option value="OPEN" {% if selected_status == 'OPEN' %}selected{% endif %}>Open (Live Check-Ins)</option>
@@ -128,7 +128,7 @@
               {% csrf_token %}
               <div class="form-group mb-2">
                 <label class="small font-weight-bold">DOS Remarks for Admin (Optional)</label>
-                <textarea name="dos_remarks" rows="2" class="form-control form-control-sm" placeholder="Add verification note for {{ ls.teacher.admin.get_full_name }}'s lesson report...">{{ ls.dos_remarks }}</textarea>
+                <textarea name="dos_remarks" rows="2" class="form-control form-control-sm" placeholder="Add verification note for {{ ls.teacher.admin.get_full_name }}'s lesson report..." title="Add verification note for" aria-label="Add verification note for">{{ ls.dos_remarks }}</textarea>
               </div>
               <button type="submit" class="btn btn-primary btn-sm btn-block font-weight-bold">
                 <i class="fas fa-share-square mr-1"></i> Send {{ ls.teacher.admin.get_full_name }}'s Report to Admin

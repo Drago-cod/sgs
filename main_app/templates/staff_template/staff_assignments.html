@@ -75,7 +75,7 @@
                             <div class="d-flex flex-wrap justify-content-between align-items-center pt-2 border-top">
                                 <div>
                                     {% if item.attachment %}
-                                    <a href="{{ item.attachment.url }}" target="_blank" class="btn btn-xs btn-outline-secondary">
+                                    <a href="{{ item.attachment.url }}" target="_blank" class="btn btn-xs btn-outline-secondary" rel="noopener noreferrer">
                                         <i class="fas fa-paperclip mr-1"></i> Attached Material
                                     </a>
                                     {% endif %}
@@ -86,7 +86,7 @@
                                     </a>
                                     <form method="post" action="{% url 'staff_delete_assignment' item.id %}" onsubmit="return confirm('Delete this assignment and all its submissions?')">
                                         {% csrf_token %}
-                                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i></button>
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete" aria-label="Delete"><i class="fas fa-trash"></i></button>
                                     </form>
                                 </div>
                             </div>

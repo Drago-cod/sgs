@@ -1,9 +1,9 @@
-{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% load static %}
   <title>Student Attendance Check-In — JASS Portal</title>
   <script>
     (function () {
@@ -194,7 +194,7 @@
                      value="{{ code }}"
                      placeholder="e.g. F1-8K4M9P"
                      autocomplete="off"
-                     required>
+                     required title="E.g. F1 8K4M9P" aria-label="E.g. F1 8K4M9P">
             </div>
 
             {% if is_logged_in_student and active_student %}
@@ -215,11 +215,11 @@
             </div>
             <div class="form-group">
               <label class="font-weight-bold small">Student Email *</label>
-              <input type="email" name="email" class="form-control" placeholder="student@school.com" required>
+              <input type="email" name="email" class="form-control" placeholder="student@school.com" required title="Student@school.com" aria-label="Student@school.com">
             </div>
             <div class="form-group">
               <label class="font-weight-bold small">Student Password *</label>
-              <input type="password" name="password" class="form-control" placeholder="Enter your password" required>
+              <input type="password" name="password" class="form-control" placeholder="Enter your password" required title="Enter your password" aria-label="Enter your password">
             </div>
             {% endif %}
 

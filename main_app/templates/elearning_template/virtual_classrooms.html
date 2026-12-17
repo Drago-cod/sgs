@@ -35,11 +35,11 @@
             <div class="card-body">
               <div class="form-group">
                 <label class="small">Meeting Title</label>
-                <input type="text" name="title" class="form-control" placeholder="e.g. Urgent Staff Briefing" required>
+                <input type="text" name="title" class="form-control" placeholder="e.g. Urgent Staff Briefing" required title="E.g. Urgent Staff Briefing" aria-label="E.g. Urgent Staff Briefing">
               </div>
               <div class="form-group">
                 <label class="small">Invite Specific Staff (leave unselected for All Staff)</label>
-                <select name="invited_staff" multiple class="form-control" style="height:95px;">
+                <select name="invited_staff" multiple class="form-control" style="height:95px;" title="Invited staff" aria-label="Invited staff">
                   {% for st in all_staff_list %}
                   <option value="{{ st.id }}">{{ st.admin.get_full_name }} ({{ st.admin.get_user_type_display }})</option>
                   {% endfor %}
@@ -47,7 +47,7 @@
               </div>
               <div class="form-group mb-0">
                 <label class="small">Expected Duration (minutes)</label>
-                <input type="number" name="duration_minutes" value="45" min="10" max="240" class="form-control">
+                <input type="number" name="duration_minutes" value="45" min="10" max="240" class="form-control" title="Duration minutes" aria-label="Duration minutes">
               </div>
             </div>
             <div class="card-footer">
@@ -149,7 +149,7 @@
             <div class="card-body">
               <div class="form-group">
                 <label class="small">Subject (Class)</label>
-                <select name="subject_id" class="form-control" required>
+                <select name="subject_id" class="form-control" required title="Subject id" aria-label="Subject id">
                   {% for s in subjects %}
                   <option value="{{ s.id }}">{{ s.name }} — {{ s.course.name }}</option>
                   {% endfor %}
@@ -157,11 +157,11 @@
               </div>
               <div class="form-group">
                 <label class="small">Lesson Title</label>
-                <input type="text" name="title" class="form-control" placeholder="e.g. Live Revision Session">
+                <input type="text" name="title" class="form-control" placeholder="e.g. Live Revision Session" title="E.g. Live Revision Session" aria-label="E.g. Live Revision Session">
               </div>
               <div class="form-group mb-0">
                 <label class="small">Expected Duration (minutes)</label>
-                <input type="number" name="duration_minutes" value="45" min="10" max="240" class="form-control">
+                <input type="number" name="duration_minutes" value="45" min="10" max="240" class="form-control" title="Duration minutes" aria-label="Duration minutes">
               </div>
             </div>
             <div class="card-footer">

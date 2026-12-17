@@ -27,7 +27,7 @@
             <div class="card-body">
               <div class="form-group mb-2">
                 <label class="small">Assistant Mode</label>
-                <select name="mode" class="form-control form-control-sm">
+                <select name="mode" class="form-control form-control-sm" title="Mode" aria-label="Mode">
                   {% for code, label in modes %}
                   <option value="{{ code }}">{{ label }}</option>
                   {% endfor %}
@@ -35,7 +35,7 @@
               </div>
               <div class="form-group mb-2">
                 <label class="small">Authorized Subject</label>
-                <select name="subject_id" class="form-control form-control-sm">
+                <select name="subject_id" class="form-control form-control-sm" title="Subject id" aria-label="Subject id">
                   {% for s in subjects %}
                   <option value="{{ s.id }}">{{ s.name }} ({{ s.course.name }})</option>
                   {% endfor %}
@@ -43,7 +43,7 @@
               </div>
               <div class="form-group mb-2">
                 <label class="small">Topic (optional)</label>
-                <select name="topic_id" class="form-control form-control-sm">
+                <select name="topic_id" class="form-control form-control-sm" title="Topic id" aria-label="Topic id">
                   <option value="">All Subject Topics</option>
                   {% for t in topics %}
                   <option value="{{ t.id }}">{{ t.subject.name }} — {{ t.title }}</option>
@@ -52,7 +52,7 @@
               </div>
               <div class="form-group mb-0">
                 <label class="small">Your Question or Instruction</label>
-                <textarea name="prompt" rows="4" class="form-control" required placeholder="e.g. Explain simultaneous equations step by step with examples..."></textarea>
+                <textarea name="prompt" rows="4" class="form-control" required placeholder="e.g. Explain simultaneous equations step by step with examples..." title="E.g. Explain simultaneous equations step by step with examples..." aria-label="E.g. Explain simultaneous equations step by step with examples..."></textarea>
               </div>
             </div>
             <div class="card-footer">

@@ -45,7 +45,7 @@
 
                         <div class="form-group">
                             <label>Select Subject</label>
-                            <select  id="subject" class="form-control">
+                            <select  id="subject" class="form-control" title="Subject" aria-label="Subject">
                                 <option value="">----</option>
                                 {% for subject in subjects  %}
                                 <option value="{{subject.id}}">{{subject.name}} </option>
@@ -56,13 +56,13 @@
                             <div class="col-lg-6">
                                 <div class="form-group">
                                     <label>Start Date</label>
-                                    <input type="date" class="form-control" placeholder="Start Date" name="start_date" required id="start_date">
+                                    <input type="date" class="form-control" placeholder="Start Date" name="start_date" required id="start_date" title="Start Date" aria-label="Start Date">
                                 </div>
                             </div>
                             <div class="col-lg-6">
                                 <div class="form-group">
                                     <label>End Date</label>
-                                    <input type="date" class="form-control" placeholder="End Date" name="end_date"  id="end_date">
+                                    <input type="date" class="form-control" placeholder="End Date" name="end_date"  id="end_date" title="End Date" aria-label="End Date">
                                 </div>
                             </div>
                             <button type="button" id="fetch_attendance" class="btn btn-primary btn-block">Fetch

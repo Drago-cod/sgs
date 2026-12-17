@@ -157,7 +157,7 @@
                     {% csrf_token %}
                     <input type="hidden" name="action" value="{% if n.kind == 'staff_feedback' %}reply_staff_feedback{% else %}reply_student_feedback{% endif %}">
                     <input type="hidden" name="item_id" value="{{ n.id }}">
-                    <input type="text" name="reply" class="form-control form-control-sm flex-fill" placeholder="Type quick reply to feedback..." required>
+                    <input type="text" name="reply" class="form-control form-control-sm flex-fill" placeholder="Type quick reply to feedback..." required title="Type quick reply to feedback..." aria-label="Type quick reply to feedback...">
                     <button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-paper-plane mr-1"></i>Send Reply</button>
                 </form>
 
@@ -166,7 +166,7 @@
                     {% csrf_token %}
                     <input type="hidden" name="action" value="reply_message">
                     <input type="hidden" name="item_id" value="{{ n.id }}">
-                    <input type="text" name="reply" class="form-control form-control-sm flex-fill" placeholder="Type quick reply..." required>
+                    <input type="text" name="reply" class="form-control form-control-sm flex-fill" placeholder="Type quick reply..." required title="Type quick reply..." aria-label="Type quick reply...">
                     <button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-reply mr-1"></i>Reply</button>
                     <a href="{{ n.link }}" class="btn btn-sm btn-outline-secondary">Open Thread</a>
                 </form>
@@ -176,7 +176,7 @@
                     {% csrf_token %}
                     <input type="hidden" name="action" value="update_welfare">
                     <input type="hidden" name="item_id" value="{{ n.id }}">
-                    <input type="text" name="action_taken" class="form-control form-control-sm flex-fill" placeholder="Action taken note (optional)...">
+                    <input type="text" name="action_taken" class="form-control form-control-sm flex-fill" placeholder="Action taken note (optional)..." title="Action taken note (optional)..." aria-label="Action taken note (optional)...">
                     <button type="submit" name="status" value="IN_PROGRESS" class="btn btn-xs btn-info">In Progress</button>
                     <button type="submit" name="status" value="RESOLVED" class="btn btn-xs btn-success"><i class="fas fa-check mr-1"></i>Resolve</button>
                 </form>
@@ -186,7 +186,7 @@
                     {% csrf_token %}
                     <input type="hidden" name="action" value="update_exam_status">
                     <input type="hidden" name="item_id" value="{{ n.id }}">
-                    <select name="status" class="form-control form-control-sm" style="max-width:200px;">
+                    <select name="status" class="form-control form-control-sm" style="max-width:200px;" title="Status" aria-label="Status">
                         {% for code, label in exam_statuses %}
                         <option value="{{ code }}" {% if n.current_status == code %}selected{% endif %}>{{ label }}</option>
                         {% endfor %}
@@ -200,7 +200,7 @@
                     {% csrf_token %}
                     <input type="hidden" name="action" value="reply_assignment_comment">
                     <input type="hidden" name="item_id" value="{{ n.id }}">
-                    <input type="text" name="reply" class="form-control form-control-sm flex-fill" placeholder="Reply to private message..." required>
+                    <input type="text" name="reply" class="form-control form-control-sm flex-fill" placeholder="Reply to private message..." required title="Reply to private message..." aria-label="Reply to private message...">
                     <button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-reply mr-1"></i>Send Reply</button>
                     <a href="{{ n.link }}" class="btn btn-sm btn-outline-secondary">Open Assignment</a>
                 </form>
@@ -210,7 +210,7 @@
                     {% csrf_token %}
                     <input type="hidden" name="action" value="respond_teacher_performance">
                     <input type="hidden" name="item_id" value="{{ n.id }}">
-                    <input type="text" name="teacher_response" class="form-control form-control-sm flex-fill" placeholder="Add your response or reflection (optional)...">
+                    <input type="text" name="teacher_response" class="form-control form-control-sm flex-fill" placeholder="Add your response or reflection (optional)..." title="Add your response or reflection (optional)..." aria-label="Add your response or reflection (optional)...">
                     <button type="submit" class="btn btn-sm btn-success"><i class="fas fa-check mr-1"></i>Acknowledge &amp; Respond</button>
                     <a href="{{ n.link }}" class="btn btn-sm btn-outline-secondary">All Reviews</a>
                 </form>

@@ -148,15 +148,15 @@
                             {% csrf_token %}
                             <div class="form-group">
                                 <input type="text" name="subject" class="form-control mb-2"
-                                       placeholder="Subject (optional)" style="border-radius: 20px;">
+                                       placeholder="Subject (optional)" style="border-radius: 20px;" title="Subject (optional)" aria-label="Subject (optional)">
                             </div>
                             <div class="input-group">
                                 <textarea name="message" class="form-control" rows="2"
                                           placeholder="Type your message..." required
-                                          style="border-radius: 20px; resize: none;"></textarea>
+                                          style="border-radius: 20px; resize: none;" title="Type your message..." aria-label="Type your message..."></textarea>
                                 <div class="input-group-append">
                                     <button type="submit" class="btn btn-primary"
-                                            style="border-radius: 0 20px 20px 0; padding: 0 20px;">
+                                            style="border-radius: 0 20px 20px 0; padding: 0 20px;" title="Send" aria-label="Send">
                                         <i class="fas fa-paper-plane"></i>
                                     </button>
                                 </div>

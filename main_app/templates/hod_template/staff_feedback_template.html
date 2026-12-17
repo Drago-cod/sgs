@@ -36,7 +36,7 @@
                                     {% if feedback.reply == "" %}
                                     <td>{{feedback.created_at}}</td>
                                     <td><span  class='badge badge-warning'>Pending Response</span></td>
-                                         <td> <button data-toggle = "modal" data-target = "#reply_modal" value="{{feedback.id}}" class="btn btn-primary reply_open_modal">Reply</button>
+                                         <td> <button data-toggle = "modal" data-target = "#reply_modal" value="{{feedback.id}}" class="btn btn-primary reply_open_modal" type="button">Reply</button>
                                         {% else %}
                                         <td>{{feedback.created_at}}</td>
                                         <td>{{feedback.updated_at}}</td>
@@ -74,7 +74,7 @@
          <div class = "modal-body">
              <input type="hidden"  id="id">
            <p> Reply <span id="reply_name"></span></p>  
-           <textarea name="reply_message" id="reply_message" cols="30" rows="10" class="form-control"></textarea>
+           <textarea name="reply_message" id="reply_message" cols="30" rows="10" class="form-control" title="Reply message" aria-label="Reply message"></textarea>
         </div>
         
         <div class = "modal-footer">
@@ -82,7 +82,7 @@
                 Close
             </button>
             
-            <button id="reply_btn" class="btn btn-success btn-block">Reply</button>
+            <button id="reply_btn" class="btn btn-success btn-block" type="button">Reply</button>
          
          </div>
          

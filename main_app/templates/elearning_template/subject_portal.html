@@ -65,7 +65,7 @@
                   {% csrf_token %}
                   <input type="hidden" name="action" value="delete_topic">
                   <input type="hidden" name="topic_id" value="{{ topic.id }}">
-                  <button type="submit" class="btn btn-xs btn-danger"><i class="fas fa-trash"></i></button>
+                  <button type="submit" class="btn btn-xs btn-danger" title="Delete" aria-label="Delete"><i class="fas fa-trash"></i></button>
                 </form>
                 {% endif %}
               </div>
@@ -86,11 +86,11 @@
                     </div>
                     <div class="d-flex align-items-center" style="gap:6px;">
                       {% if mat.file or mat.external_url %}
-                      <a href="{% url 'elearning_open_material' mat.id %}" target="_blank" class="btn btn-xs btn-primary">
+                      <a href="{% url 'elearning_open_material' mat.id %}" target="_blank" class="btn btn-xs btn-primary" rel="noopener noreferrer">
                         <i class="fas fa-external-link-alt mr-1"></i>Open
                       </a>
                       {% if mat.file and mat.allow_download %}
-                      <a href="{% url 'elearning_open_material' mat.id %}?download=1" download class="btn btn-xs btn-secondary">
+                      <a href="{% url 'elearning_open_material' mat.id %}?download=1" download class="btn btn-xs btn-secondary" title="Download" aria-label="Download">
                         <i class="fas fa-download"></i>
                       </a>
                       {% endif %}
@@ -100,7 +100,7 @@
                         {% csrf_token %}
                         <input type="hidden" name="action" value="toggle_material_complete">
                         <input type="hidden" name="material_id" value="{{ mat.id }}">
-                        <button type="submit" class="btn btn-xs {% if mat.id in completed_material_ids %}btn-success{% else %}btn-outline-success{% endif %}">
+                        <button type="submit" class="btn btn-xs {% if mat.id in completed_material_ids %}btn-success{% else %}btn-outline-success{% endif %}" title="Confirm" aria-label="Confirm">
                           <i class="fas fa-check"></i>
                         </button>
                       </form>
@@ -110,7 +110,7 @@
                         {% csrf_token %}
                         <input type="hidden" name="action" value="delete_material">
                         <input type="hidden" name="material_id" value="{{ mat.id }}">
-                        <button type="submit" class="btn btn-xs btn-danger"><i class="fas fa-times"></i></button>
+                        <button type="submit" class="btn btn-xs btn-danger" title="Close" aria-label="Close"><i class="fas fa-times"></i></button>
                       </form>
                       {% endif %}
                     </div>
@@ -134,7 +134,7 @@
                   <span class="badge badge-secondary mr-1">{{ mat.material_type }}</span>
                   <strong>{{ mat.title }}</strong>
                 </div>
-                <a href="{% url 'elearning_open_material' mat.id %}" target="_blank" class="btn btn-xs btn-primary">Open</a>
+                <a href="{% url 'elearning_open_material' mat.id %}" target="_blank" class="btn btn-xs btn-primary" rel="noopener noreferrer">Open</a>
               </div>
               {% endfor %}
             </div>

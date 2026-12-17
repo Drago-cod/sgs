@@ -31,7 +31,7 @@
                 <form method="get" class="row align-items-end">
                     <div class="col-md-3 col-sm-6 mb-2">
                         <label class="small font-weight-bold mb-1">Fee Category</label>
-                        <select name="category" class="form-control form-control-sm">
+                        <select name="category" class="form-control form-control-sm" title="Category" aria-label="Category">
                             {% for code, label in category_filters %}
                             <option value="{{ code }}" {% if selected_category == code %}selected{% endif %}>{{ label }}</option>
                             {% endfor %}
@@ -39,7 +39,7 @@
                     </div>
                     <div class="col-md-3 col-sm-6 mb-2">
                         <label class="small font-weight-bold mb-1">Class</label>
-                        <select name="course" class="form-control form-control-sm">
+                        <select name="course" class="form-control form-control-sm" title="Course" aria-label="Course">
                             <option value="">All Classes</option>
                             {% for c in all_courses %}
                             <option value="{{ c.id }}" {% if selected_course_id == c.id|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
@@ -48,7 +48,7 @@
                     </div>
                     <div class="col-md-2 col-sm-6 mb-2">
                         <label class="small font-weight-bold mb-1">Term</label>
-                        <select name="session" class="form-control form-control-sm">
+                        <select name="session" class="form-control form-control-sm" title="Session" aria-label="Session">
                             <option value="">All Terms</option>
                             {% for s in all_sessions %}
                             <option value="{{ s.id }}" {% if selected_session_id == s.id|stringformat:"s" %}selected{% endif %}>{{ s }}</option>
@@ -57,7 +57,7 @@
                     </div>
                     <div class="col-md-2 col-sm-6 mb-2">
                         <label class="small font-weight-bold mb-1">Currency</label>
-                        <select name="currency" class="form-control form-control-sm">
+                        <select name="currency" class="form-control form-control-sm" title="Currency" aria-label="Currency">
                             <option value="ALL" {% if selected_currency == 'ALL' %}selected{% endif %}>All Currencies</option>
                             <option value="SSP" {% if selected_currency == 'SSP' %}selected{% endif %}>SSP (South Sudanese Pounds)</option>
                             <option value="USD" {% if selected_currency == 'USD' %}selected{% endif %}>USD (US Dollar)</option>

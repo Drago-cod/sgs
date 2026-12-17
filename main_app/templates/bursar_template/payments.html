@@ -43,7 +43,7 @@
                             {% endif %}
                         </h3>
                         <form method="get" class="form-inline">
-                            <select name="category" class="form-control form-control-sm" onchange="this.form.submit()">
+                            <select name="category" class="form-control form-control-sm" onchange="this.form.submit()" title="Category" aria-label="Category">
                                 {% for code, label in category_filters %}
                                 <option value="{{ code }}" {% if selected_category == code %}selected{% endif %}>{{ label }}</option>
                                 {% endfor %}

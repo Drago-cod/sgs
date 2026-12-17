@@ -56,7 +56,7 @@
                                 <form method="post" action="{% url 'review_attendance_anomaly' anomaly.id %}">
                                     {% csrf_token %}
                                     <div class="form-group">
-                                        <select name="outcome" class="form-control" required>
+                                        <select name="outcome" class="form-control" required title="Outcome" aria-label="Outcome">
                                             <option value="">Select outcome</option>
                                             <option value="NO_ACTION">No action required</option>
                                             <option value="RECORDS_CORRECTED">Attendance records corrected</option>
@@ -64,7 +64,7 @@
                                         </select>
                                     </div>
                                     <div class="form-group">
-                                        <textarea name="notes" class="form-control" rows="2" placeholder="Review notes"></textarea>
+                                        <textarea name="notes" class="form-control" rows="2" placeholder="Review notes" title="Review notes" aria-label="Review notes"></textarea>
                                     </div>
                                     <button class="btn btn-sm btn-success" type="submit">Complete review</button>
                                 </form>

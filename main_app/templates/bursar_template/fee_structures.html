@@ -35,7 +35,7 @@
                     <div class="card-header bg-gradient-teal d-flex flex-wrap justify-content-between align-items-center" style="gap:8px;">
                         <h3 class="card-title mb-0"><i class="fas fa-file-invoice-dollar mr-2"></i> Active School Fee Structures</h3>
                         <form method="get" class="form-inline">
-                            <select name="category" class="form-control form-control-sm" onchange="this.form.submit()">
+                            <select name="category" class="form-control form-control-sm" onchange="this.form.submit()" title="Category" aria-label="Category">
                                 {% for code, label in category_filters %}
                                 <option value="{{ code }}" {% if selected_category == code %}selected{% endif %}>{{ label }}</option>
                                 {% endfor %}
@@ -73,7 +73,7 @@
                                     <td>
                                         <form method="post" action="{% url 'bursar_delete_fee_structure' fs.id %}" onsubmit="return confirm('Delete this fee structure?')">
                                             {% csrf_token %}
-                                            <button type="submit" class="btn btn-xs btn-danger"><i class="fas fa-trash"></i></button>
+                                            <button type="submit" class="btn btn-xs btn-danger" title="Delete" aria-label="Delete"><i class="fas fa-trash"></i></button>
                                         </form>
                                     </td>
                                 </tr>

@@ -33,7 +33,7 @@
         <div class="card mb-3">
           <div class="card-body py-2 d-flex flex-wrap justify-content-between align-items-center" style="gap:8px;">
             <form method="get" class="form-inline" style="gap:8px;">
-              <select name="subject" class="form-control form-control-sm" onchange="this.form.submit()">
+              <select name="subject" class="form-control form-control-sm" onchange="this.form.submit()" title="Subject" aria-label="Subject">
                 <option value="">All Authorized Subjects</option>
                 {% for s in subjects %}
                 <option value="{{ s.id }}" {% if selected_subject == s.id|stringformat:'s' %}selected{% endif %}>{{ s.name }} ({{ s.course.name }})</option>
@@ -70,7 +70,7 @@
                 <div class="d-flex justify-content-between align-items-center mt-2">
                   <div class="small">
                     Speed:
-                    <select class="form-control form-control-sm d-inline-block" style="width:auto;" onchange="document.getElementById('vid_{{ rec.id }}').playbackRate=parseFloat(this.value)">
+                    <select class="form-control form-control-sm d-inline-block" style="width:auto;" onchange="document.getElementById('vid_{{ rec.id }}').playbackRate=parseFloat(this.value)" title="Select option" aria-label="Select option">
                       <option value="0.75">0.75x</option>
                       <option value="1" selected>1.0x</option>
                       <option value="1.25">1.25x</option>
@@ -83,7 +83,7 @@
                   {% endif %}
                 </div>
                 {% elif rec.external_video_url %}
-                <a href="{{ rec.external_video_url }}" target="_blank" class="btn btn-info btn-sm btn-block"><i class="fas fa-play mr-1"></i>Watch Recording</a>
+                <a href="{{ rec.external_video_url }}" target="_blank" class="btn btn-info btn-sm btn-block" rel="noopener noreferrer"><i class="fas fa-play mr-1"></i>Watch Recording</a>
                 {% endif %}
               </div>
               <div class="card-footer d-flex flex-wrap justify-content-between align-items-center small text-muted" style="gap:6px;">
@@ -100,7 +100,7 @@
                   </form>
                   <form method="post" class="d-inline" onsubmit="return confirm('Delete this recording permanently?')">
                     {% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="recording_id" value="{{ rec.id }}">
-                    <button type="submit" class="btn btn-xs btn-danger"><i class="fas fa-trash"></i></button>
+                    <button type="submit" class="btn btn-xs btn-danger" title="Delete" aria-label="Delete"><i class="fas fa-trash"></i></button>
                   </form>
                 </div>
                 {% endif %}

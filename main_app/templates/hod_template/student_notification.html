@@ -42,7 +42,7 @@
                                             src="{{student.profile_pic}}" alt="">
                                         {% endif %}
                                     </td>
-                                    <td><button data-toggle = "modal" data-target = "#myModal"class="btn btn-primary show_notification" value="{{student.id}}">Send Notification</button> 
+                                    <td><button data-toggle = "modal" data-target = "#myModal" class="btn btn-primary show_notification" value="{{student.id}}" type="button">Send Notification</button> 
                                     </td>
                                 </tr>
                                 {% endfor %}
@@ -70,7 +70,7 @@
          
          <div class = "modal-body">
             <div class="form-group">
-                <input type="text" id="message" class='form-control'>
+                <input type="text" id="message" class='form-control' title="Message" aria-label="Message">
                 <input type="hidden"  id="student_id" class='form-control'>
             </div>
          </div>

@@ -1,9 +1,9 @@
-{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% load static %}
   <title>Reception Staff Attendance Register — JASS Portal</title>
   <script>
     (function () {
@@ -315,6 +315,7 @@
     .kiosk-clock-card {
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid rgba(255, 255, 255, 0.14);
+      -webkit-backdrop-filter: blur(8px);
       backdrop-filter: blur(8px);
       border-radius: 14px;
       padding: 10px 18px;
@@ -435,8 +436,8 @@
       box-shadow: var(--sgs-shadow-sm) !important;
       overflow: hidden;
       background: rgba(255, 255, 255, 0.92) !important;
-      backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
       transition: box-shadow 240ms ease, transform 220ms ease;
     }
     [data-theme="dark"] .kiosk-card {
@@ -487,6 +488,7 @@
       box-shadow: 0 22px 54px rgba(15, 23, 42, 0.28), 0 0 22px rgba(20, 184, 166, 0.14) !important;
       overflow: hidden;
       background: rgba(255, 255, 255, 0.96) !important;
+      -webkit-backdrop-filter: blur(16px);
       backdrop-filter: blur(16px);
       margin-bottom: 0 !important;
     }
@@ -1222,7 +1224,7 @@
               <span class="badge badge-light text-dark">{{ today|date:"M d, Y" }}</span>
             </div>
             <div class="no-print" style="min-width: 185px;">
-              <input type="search" id="todayBookFilter" class="form-control form-control-sm" placeholder="Filter today's book...">
+              <input type="search" id="todayBookFilter" class="form-control form-control-sm" placeholder="Filter today's book..." title="Filter today" aria-label="Filter today">
             </div>
           </div>
           <div class="card-body table-responsive p-0">

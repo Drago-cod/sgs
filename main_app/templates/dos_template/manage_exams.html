@@ -61,7 +61,7 @@
                                     <td>
                                         <form method="post" action="{% url 'dos_update_exam_status' exam.id %}" class="form-inline">
                                             {% csrf_token %}
-                                            <select name="status" class="form-control form-control-sm mr-1" onchange="this.form.submit()">
+                                            <select name="status" class="form-control form-control-sm mr-1" onchange="this.form.submit()" title="Status" aria-label="Status">
                                                 {% for code, label in exam.STATUS_CHOICES %}
                                                 <option value="{{ code }}" {% if exam.status == code %}selected{% endif %}>{{ label }}</option>
                                                 {% endfor %}
@@ -71,7 +71,7 @@
                                     <td>
                                         <form method="post" action="{% url 'dos_delete_exam' exam.id %}" onsubmit="return confirm('Delete this examination?')">
                                             {% csrf_token %}
-                                            <button type="submit" class="btn btn-xs btn-danger"><i class="fas fa-trash"></i></button>
+                                            <button type="submit" class="btn btn-xs btn-danger" title="Delete" aria-label="Delete"><i class="fas fa-trash"></i></button>
                                         </form>
                                     </td>
                                 </tr>

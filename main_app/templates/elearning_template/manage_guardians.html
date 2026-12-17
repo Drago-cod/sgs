@@ -12,15 +12,15 @@
             {% csrf_token %}
             <input type="hidden" name="action" value="create_guardian">
             <div class="card-body">
-              <div class="form-group mb-2"><label class="small">First Name</label><input type="text" name="first_name" class="form-control form-control-sm" required></div>
-              <div class="form-group mb-2"><label class="small">Second Name</label><input type="text" name="last_name" class="form-control form-control-sm" required></div>
-              <div class="form-group mb-2"><label class="small">Third Name (Optional)</label><input type="text" name="third_name" class="form-control form-control-sm"></div>
-              <div class="form-group mb-2"><label class="small">Email</label><input type="email" name="email" class="form-control form-control-sm" required></div>
-              <div class="form-group mb-2"><label class="small">Password</label><input type="password" name="password" class="form-control form-control-sm" value="123try" required></div>
-              <div class="form-group mb-2"><label class="small">Phone Number</label><input type="text" name="phone_number" class="form-control form-control-sm"></div>
+              <div class="form-group mb-2"><label class="small">First Name</label><input type="text" name="first_name" class="form-control form-control-sm" required title="First name" aria-label="First name"></div>
+              <div class="form-group mb-2"><label class="small">Second Name</label><input type="text" name="last_name" class="form-control form-control-sm" required title="Last name" aria-label="Last name"></div>
+              <div class="form-group mb-2"><label class="small">Third Name (Optional)</label><input type="text" name="third_name" class="form-control form-control-sm" title="Third name" aria-label="Third name"></div>
+              <div class="form-group mb-2"><label class="small">Email</label><input type="email" name="email" class="form-control form-control-sm" required title="Email" aria-label="Email"></div>
+              <div class="form-group mb-2"><label class="small">Password</label><input type="password" name="password" class="form-control form-control-sm" value="123try" required title="Password" aria-label="Password"></div>
+              <div class="form-group mb-2"><label class="small">Phone Number</label><input type="text" name="phone_number" class="form-control form-control-sm" title="Phone number" aria-label="Phone number"></div>
               <div class="form-group mb-0">
                 <label class="small">Link Students (Ctrl/Cmd+Click for multiple)</label>
-                <select name="student_ids" multiple class="form-control form-control-sm" style="height:120px;">
+                <select name="student_ids" multiple class="form-control form-control-sm" style="height:120px;" title="Student ids" aria-label="Student ids">
                   {% for st in students %}
                   <option value="{{ st.id }}">{{ st.admin.get_full_name }} ({{ st.course.name|default:"—" }})</option>
                   {% endfor %}
@@ -53,7 +53,7 @@
                       {% csrf_token %}
                       <input type="hidden" name="action" value="update_links">
                       <input type="hidden" name="guardian_id" value="{{ g.id }}">
-                      <select name="student_ids" multiple class="form-control form-control-sm" style="min-width:160px;height:68px;">
+                      <select name="student_ids" multiple class="form-control form-control-sm" style="min-width:160px;height:68px;" title="Student ids" aria-label="Student ids">
                         {% for st in students %}
                         <option value="{{ st.id }}" {% if st in g.students.all %}selected{% endif %}>{{ st.admin.get_full_name }}</option>
                         {% endfor %}

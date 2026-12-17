@@ -31,7 +31,7 @@
                 <form method="get" class="form-row align-items-end mb-3 no-print">
                     <div class="col-md-4 mb-2">
                         <label class="small font-weight-bold">Filter by Class</label>
-                        <select name="course" class="form-control form-control-sm">
+                        <select name="course" class="form-control form-control-sm" title="Course" aria-label="Course">
                             <option value="">All Classes</option>
                             {% for c in courses %}
                             <option value="{{ c.id }}" {% if selected_course_id == c.id|stringformat:'s' %}selected{% endif %}>{{ c.name }}</option>
@@ -40,7 +40,7 @@
                     </div>
                     <div class="col-md-4 mb-2">
                         <label class="small font-weight-bold">Filter by Subject</label>
-                        <select name="subject" class="form-control form-control-sm">
+                        <select name="subject" class="form-control form-control-sm" title="Subject" aria-label="Subject">
                             <option value="">All Subjects</option>
                             {% for s in subjects %}
                             <option value="{{ s.id }}" {% if selected_subject_id == s.id|stringformat:'s' %}selected{% endif %}>{{ s.name }} ({{ s.course.name }})</option>

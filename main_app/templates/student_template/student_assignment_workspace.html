@@ -9,7 +9,7 @@
                 <i class="fas fa-arrow-left mr-1"></i> Back to Classwork
             </a>
             {% if submission %}
-            <a href="{% url 'assignment_submission_document' submission.id %}" class="btn btn-sm btn-outline-primary" target="_blank">
+            <a href="{% url 'assignment_submission_document' submission.id %}" class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener noreferrer">
                 <i class="fas fa-print mr-1"></i> Print / Export Submitted Document
             </a>
             {% endif %}
@@ -37,7 +37,7 @@
                         </p>
                         <div class="p-3 rounded bg-light mb-3" style="white-space: pre-line;">{{ assignment.description }}</div>
                         {% if assignment.attachment %}
-                        <a href="{{ assignment.attachment.url }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                        <a href="{{ assignment.attachment.url }}" target="_blank" class="btn btn-sm btn-outline-primary" rel="noopener noreferrer">
                             <i class="fas fa-paperclip mr-1"></i> Download Teacher Material / Worksheet
                         </a>
                         {% endif %}
@@ -65,9 +65,9 @@
                             {% csrf_token %}
                             <input type="hidden" name="action" value="class_comment">
                             <div class="input-group input-group-sm">
-                                <input type="text" name="body" class="form-control" placeholder="Add a class comment..." required>
+                                <input type="text" name="body" class="form-control" placeholder="Add a class comment..." required title="Add a class comment..." aria-label="Add a class comment...">
                                 <div class="input-group-append">
-                                    <button type="submit" class="btn btn-info"><i class="fas fa-paper-plane"></i></button>
+                                    <button type="submit" class="btn btn-info" title="Send" aria-label="Send"><i class="fas fa-paper-plane"></i></button>
                                 </div>
                             </div>
                         </form>
@@ -138,14 +138,14 @@
                                 <label class="small font-weight-bold">Document Title</label>
                                 <input type="text" name="document_title" class="form-control"
                                        value="{{ submission.document_title|default:assignment.title }}"
-                                       placeholder="Enter your document title...">
+                                       placeholder="Enter your document title..." title="Enter your document title..." aria-label="Enter your document title...">
                             </div>
 
                             <div class="form-group">
                                 <label class="small font-weight-bold">
                                     Work on Your Document <small class="text-muted">(Rich text formatting supported &middot; Originality monitored)</small>
                                 </label>
-                                <textarea name="document_content" id="docEditor" class="form-control" rows="10">{{ submission.document_content|default:'' }}</textarea>
+                                <textarea name="document_content" id="docEditor" class="form-control" rows="10" title="Document content" aria-label="Document content">{{ submission.document_content|default:'' }}</textarea>
                             </div>
 
                             <!-- Live AI & Copy-Paste Detection Status Box -->
@@ -163,11 +163,11 @@
                                     <i class="fas fa-upload mr-1"></i> Or Attach a Document File <small class="text-muted">(PDF, DOCX, DOC, TXT, Image — optional)</small>
                                 </label>
                                 <input type="file" name="uploaded_file" id="uploadedFileInput" class="form-control-file"
-                                       accept=".pdf,.doc,.docx,.txt,.odt,.rtf,.png,.jpg,.jpeg">
+                                       accept=".pdf,.doc,.docx,.txt,.odt,.rtf,.png,.jpg,.jpeg" title="Uploaded file" aria-label="Uploaded file">
                                 {% if submission and submission.uploaded_file %}
                                 <div class="mt-2 small">
                                     Currently attached:
-                                    <a href="{{ submission.uploaded_file.url }}" target="_blank" class="font-weight-bold">
+                                    <a href="{{ submission.uploaded_file.url }}" target="_blank" class="font-weight-bold" rel="noopener noreferrer">
                                         <i class="fas fa-paperclip mr-1"></i>{{ submission.uploaded_file.name }}
                                     </a>
                                 </div>
@@ -226,7 +226,7 @@
                         {% endif %}
                         {% if submission.uploaded_file %}
                         <div class="mb-3">
-                            <a href="{{ submission.uploaded_file.url }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                            <a href="{{ submission.uploaded_file.url }}" target="_blank" class="btn btn-sm btn-outline-primary" rel="noopener noreferrer">
                                 <i class="fas fa-download mr-1"></i> Download Attached File ({{ submission.uploaded_file.name }})
                             </a>
                         </div>
@@ -267,9 +267,9 @@
                             {% csrf_token %}
                             <input type="hidden" name="action" value="private_comment">
                             <div class="input-group input-group-sm">
-                                <input type="text" name="body" class="form-control" placeholder="Send a private note to your teacher..." required>
+                                <input type="text" name="body" class="form-control" placeholder="Send a private note to your teacher..." required title="Send a private note to your teacher..." aria-label="Send a private note to your teacher...">
                                 <div class="input-group-append">
-                                    <button type="submit" class="btn btn-primary"><i class="fas fa-paper-plane"></i></button>
+                                    <button type="submit" class="btn btn-primary" title="Send" aria-label="Send"><i class="fas fa-paper-plane"></i></button>
                                 </div>
                             </div>
                         </form>

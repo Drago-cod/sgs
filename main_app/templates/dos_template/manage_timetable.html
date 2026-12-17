@@ -47,7 +47,7 @@
                         <h3 class="card-title mb-0"><i class="fas fa-calendar-week mr-2"></i> Weekly Class Timetable</h3>
                         <div class="d-flex align-items-center" style="gap:8px;">
                             <form method="get" class="form-inline">
-                                <select name="course" class="form-control form-control-sm" onchange="this.form.submit()">
+                                <select name="course" class="form-control form-control-sm" onchange="this.form.submit()" title="Course" aria-label="Course">
                                     <option value="">All Classes</option>
                                     {% for c in courses %}
                                     <option value="{{ c.id }}" {% if selected_course and selected_course.id == c.id %}selected{% endif %}>{{ c.name }}</option>
@@ -87,7 +87,7 @@
                                         <td>
                                             <form method="post" action="{% url 'dos_delete_timetable_entry' entry.id %}">
                                                 {% csrf_token %}
-                                                <button type="submit" class="btn btn-xs btn-outline-danger"><i class="fas fa-times"></i></button>
+                                                <button type="submit" class="btn btn-xs btn-outline-danger" title="Close" aria-label="Close"><i class="fas fa-times"></i></button>
                                             </form>
                                         </td>
                                     </tr>

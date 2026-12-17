@@ -10,11 +10,11 @@
         <form method="get" class="row align-items-end">
           <div class="col-md-4 mb-2">
             <label class="small">Search Keyword</label>
-            <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Title, notes, description...">
+            <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Title, notes, description..." title="Title, notes, description..." aria-label="Title, notes, description...">
           </div>
           <div class="col-md-3 mb-2">
             <label class="small">Subject</label>
-            <select name="subject" class="form-control form-control-sm">
+            <select name="subject" class="form-control form-control-sm" title="Subject" aria-label="Subject">
               <option value="">All Subjects</option>
               {% for s in subjects %}
               <option value="{{ s.id }}" {% if selected_subject == s.id|stringformat:'s' %}selected{% endif %}>{{ s.name }} ({{ s.course.name }})</option>
@@ -23,7 +23,7 @@
           </div>
           <div class="col-md-2 mb-2">
             <label class="small">Format</label>
-            <select name="type" class="form-control form-control-sm">
+            <select name="type" class="form-control form-control-sm" title="Type" aria-label="Type">
               <option value="">All Formats</option>
               {% for code, label in material_types %}
               <option value="{{ code }}" {% if selected_type == code %}selected{% endif %}>{{ label }}</option>
@@ -68,9 +68,9 @@
               <td><span class="badge badge-info">{{ mat.get_material_type_display }}</span></td>
               <td class="small text-muted">{{ mat.created_at|date:"M d, Y" }}</td>
               <td>
-                <a href="{% url 'elearning_open_material' mat.id %}" target="_blank" class="btn btn-xs btn-primary"><i class="fas fa-eye mr-1"></i>Open</a>
+                <a href="{% url 'elearning_open_material' mat.id %}" target="_blank" class="btn btn-xs btn-primary" rel="noopener noreferrer"><i class="fas fa-eye mr-1"></i>Open</a>
                 {% if mat.file and mat.allow_download %}
-                <a href="{% url 'elearning_open_material' mat.id %}?download=1" download class="btn btn-xs btn-secondary"><i class="fas fa-download"></i></a>
+                <a href="{% url 'elearning_open_material' mat.id %}?download=1" download class="btn btn-xs btn-secondary" title="Download" aria-label="Download"><i class="fas fa-download"></i></a>
                 {% endif %}
                 <a href="{% url 'elearning_subject_portal' mat.subject_id %}" class="btn btn-xs btn-secondary">Portal</a>
               </td>

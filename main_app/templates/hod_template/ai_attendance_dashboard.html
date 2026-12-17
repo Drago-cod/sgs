@@ -57,7 +57,7 @@
                 <form method="post" action="{% url 'run_ai_attendance_scan' %}" class="form-inline">
                     {% csrf_token %}
                     <input type="date" name="date" value="{{ reference_date|date:'Y-m-d' }}"
-                           class="form-control form-control-sm mr-2" required>
+                           class="form-control form-control-sm mr-2" required title="Date" aria-label="Date">
                     <button type="submit" class="btn btn-warning btn-sm font-weight-bold text-dark">
                         <i class="fas fa-bolt mr-1"></i> Run AI Scan Now
                     </button>
@@ -224,7 +224,7 @@
                             {% csrf_token %}
                             <div class="form-group mb-2">
                                 <label class="small font-weight-bold mb-1">Teacher</label>
-                                <select name="staff_id" class="form-control form-control-sm" required>
+                                <select name="staff_id" class="form-control form-control-sm" required title="Staff id" aria-label="Staff id">
                                     <option value="">Select Teacher</option>
                                     {% for row in staff_attendance_rows %}
                                     <option value="{{ row.staff.id }}">
@@ -237,11 +237,11 @@
                                 <div class="form-group col-6 mb-2">
                                     <label class="small font-weight-bold mb-1">Date</label>
                                     <input type="date" name="date" value="{{ reference_date|date:'Y-m-d' }}"
-                                           class="form-control form-control-sm" required>
+                                           class="form-control form-control-sm" required title="Date" aria-label="Date">
                                 </div>
                                 <div class="form-group col-6 mb-2">
                                     <label class="small font-weight-bold mb-1">Status</label>
-                                    <select name="status" class="form-control form-control-sm" required>
+                                    <select name="status" class="form-control form-control-sm" required title="Status" aria-label="Status">
                                         <option value="PRESENT">Present</option>
                                         <option value="LATE">Late</option>
                                         <option value="ABSENT">Absent</option>
@@ -251,11 +251,11 @@
                             </div>
                             <div class="form-group mb-2">
                                 <label class="small font-weight-bold mb-1">Check-In Time <small class="text-muted">(Late after {{ late_cutoff }})</small></label>
-                                <input type="time" name="check_in_time" class="form-control form-control-sm">
+                                <input type="time" name="check_in_time" class="form-control form-control-sm" title="Check in time" aria-label="Check in time">
                             </div>
                             <div class="form-group mb-3">
                                 <label class="small font-weight-bold mb-1">Notes</label>
-                                <input type="text" name="notes" class="form-control form-control-sm" placeholder="Optional note">
+                                <input type="text" name="notes" class="form-control form-control-sm" placeholder="Optional note" title="Optional note" aria-label="Optional note">
                             </div>
                             <button type="submit" class="btn btn-primary btn-sm btn-block">
                                 <i class="fas fa-save mr-1"></i> Save &amp; Run AI Check
