@@ -223,6 +223,41 @@ def public_attendance_checkin(request, code=""):
 RECEPTION_ELIGIBLE_ROLES = ("2", "6", "4", "5")
 
 
+def _resolve_reception_user_by_query(query_str):
+    """Resolve an eligible Staff/DOS/Bursar user by typed email or full/partial name."""
+    q = (query_str or "").strip()
+    if not q:
+        return None, None
+    # Strip trailing role annotation if user typed/pasted "John Doe (Subject Teacher)"
+    clean_q = q.split("(", 1)[0].strip().lower()
+    qs = CustomUser.objects.filter(user_type__in=RECEPTION_ELIGIBLE_ROLES)
+
+    # 1. Exact email match
+    by_email = qs.filter(email__iexact=clean_q).first()
+    if by_email:
+        return by_email, None
+
+    # 2. Exact full-name match (case-insensitive)
+    exact_matches = []
+    partial_matches = []
+    for u in qs:
+        full_lower = (u.get_full_name() or "").strip().lower()
+        if full_lower == clean_q:
+            exact_matches.append(u)
+        elif clean_q in full_lower or clean_q in (u.email or "").lower():
+            partial_matches.append(u)
+
+    if len(exact_matches) == 1:
+        return exact_matches[0], None
+    if len(exact_matches) > 1:
+        return None, "Multiple staff match that name. Please select your exact name from the dropdown."
+    if len(partial_matches) == 1:
+        return partial_matches[0], None
+    if len(partial_matches) > 1:
+        return None, "Multiple staff match your search. Please select your exact name from the suggestions."
+    return None, f"No Staff, DOS, or Bursar found matching '{q}'."
+
+
 def reception_attendance_kiosk(request):
     """
     Digital Reception Attendance Desk replacing the physical paper sign-in/out book.
@@ -246,18 +281,21 @@ def reception_attendance_kiosk(request):
         action = (request.POST.get("action") or "check_in").strip().lower()
         notes = (request.POST.get("notes") or "").strip()[:255]
         mode = (request.POST.get("mode") or "self").strip().lower()
+        staff_query = (request.POST.get("staff_query") or "").strip()
+        user_id = (request.POST.get("user_id") or "").strip()
         target_user = None
 
         if mode == "desk" and is_admin_desk:
-            user_id = request.POST.get("user_id")
-            target_user = CustomUser.objects.filter(
-                id=user_id, user_type__in=RECEPTION_ELIGIBLE_ROLES
-            ).first()
-            if not target_user:
-                feedback_error = "Please select a valid Staff, DOS, or Bursar account."
+            if user_id.isdigit():
+                target_user = CustomUser.objects.filter(
+                    id=int(user_id), user_type__in=RECEPTION_ELIGIBLE_ROLES
+                ).first()
+            elif staff_query:
+                target_user, feedback_error = _resolve_reception_user_by_query(staff_query)
+            if not target_user and not feedback_error:
+                feedback_error = "Please type or select a valid Staff, DOS, or Bursar name."
         else:
             email = (request.POST.get("email") or "").strip().lower()
-            user_id = (request.POST.get("user_id") or "").strip()
             password = request.POST.get("password") or ""
 
             if not email and user_id.isdigit():
@@ -266,17 +304,24 @@ def reception_attendance_kiosk(request):
                 ).first()
                 if picked:
                     email = picked.email.lower()
+            elif not email and staff_query:
+                picked, resolve_err = _resolve_reception_user_by_query(staff_query)
+                if picked:
+                    email = picked.email.lower()
+                elif resolve_err:
+                    feedback_error = resolve_err
 
-            if not email or not password:
-                feedback_error = "Please select your name (or enter email) and enter your password to sign in/out."
-            else:
-                auth_user = authenticate(request, username=email, password=password)
-                if auth_user is None:
-                    feedback_error = "Invalid email or password. Please verify your credentials."
-                elif str(getattr(auth_user, "user_type", "")) not in RECEPTION_ELIGIBLE_ROLES:
-                    feedback_error = "The reception register is for Teaching Staff, DOS, and Bursar only."
+            if not feedback_error:
+                if not email or not password:
+                    feedback_error = "Please type or select your name and enter your password to sign in/out."
                 else:
-                    target_user = auth_user
+                    auth_user = authenticate(request, username=email, password=password)
+                    if auth_user is None:
+                        feedback_error = "Invalid credentials. Please verify your name/email and password."
+                    elif str(getattr(auth_user, "user_type", "")) not in RECEPTION_ELIGIBLE_ROLES:
+                        feedback_error = "The reception register is for Teaching Staff, DOS, and Bursar only."
+                    else:
+                        target_user = auth_user
 
         if not feedback_error and target_user:
             role_code = str(target_user.user_type)

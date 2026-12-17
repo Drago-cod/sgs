@@ -1024,18 +1024,23 @@ class SixUserRolesTests(TestCase):
         )
 
         # 3. DOS & Bursar check in & check out -> sent to Admin ONLY (NOT DOS!)
-        for exec_user in (self.dos, self.bursar):
-            resp_in = self.client.post(
-                kiosk_url,
-                {"user_id": exec_user.id, "password": "password123", "action": "check_in"},
+        # Test typing full name (staff_query) as well as selecting from dropdown (user_id)
+        for idx, exec_user in enumerate((self.dos, self.bursar)):
+            payload_in = (
+                {"staff_query": exec_user.get_full_name(), "password": "password123", "action": "check_in"}
+                if idx == 0
+                else {"user_id": exec_user.id, "password": "password123", "action": "check_in"}
             )
+            resp_in = self.client.post(kiosk_url, payload_in)
             self.assertEqual(resp_in.status_code, 200)
             self.assertContains(resp_in, "Report sent to Admin.")
 
-            resp_out = self.client.post(
-                kiosk_url,
-                {"user_id": exec_user.id, "password": "password123", "action": "check_out"},
+            payload_out = (
+                {"staff_query": exec_user.get_full_name(), "password": "password123", "action": "check_out"}
+                if idx == 0
+                else {"user_id": exec_user.id, "password": "password123", "action": "check_out"}
             )
+            resp_out = self.client.post(kiosk_url, payload_out)
             self.assertEqual(resp_out.status_code, 200)
             log = ReceptionAttendanceLog.objects.get(user=exec_user)
             self.assertTrue(log.sent_to_admin)

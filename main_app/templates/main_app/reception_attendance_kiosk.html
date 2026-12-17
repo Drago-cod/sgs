@@ -131,6 +131,63 @@
       letter-spacing: 0.05em;
       border: none !important;
     }
+    .staff-autocomplete-wrap {
+      position: relative;
+    }
+    .staff-suggest-menu {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      background: var(--sgs-surface);
+      border: 1px solid var(--sgs-border-strong);
+      border-radius: 12px;
+      box-shadow: var(--sgs-shadow-lg);
+      max-height: 240px;
+      overflow-y: auto;
+      z-index: 1050;
+      display: none;
+    }
+    .staff-suggest-item {
+      padding: 10px 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid var(--sgs-border);
+      transition: background 120ms ease;
+    }
+    .staff-suggest-item:last-child { border-bottom: none; }
+    .staff-suggest-item:hover,
+    .staff-suggest-item.active {
+      background: var(--sgs-teal-soft);
+    }
+    .staff-selected-chip {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: var(--sgs-teal-soft);
+      border: 1px solid var(--sgs-teal);
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--sgs-navy);
+    }
+    [data-theme="dark"] .staff-suggest-menu {
+      background: #111B2E;
+      border-color: #2A3C58;
+    }
+    [data-theme="dark"] .staff-suggest-item {
+      border-color: #1F2E46;
+      color: #F1F5F9;
+    }
+    [data-theme="dark"] .staff-selected-chip {
+      color: #5EEAD4;
+    }
     [data-theme="dark"] .kiosk-kpi {
       background: #111B2E;
       border-color: #1F2E46;
@@ -240,11 +297,33 @@
               </p>
 
               <div class="form-group">
-                <label class="font-weight-bold small">Select Staff / DOS / Bursar *</label>
-                <select name="user_id" id="receptionUserSelect" class="form-control" required>
+                <label class="font-weight-bold small" for="receptionStaffSearch">
+                  <i class="fas fa-search mr-1 text-info"></i> Type Your Name or Email (Quick Search)
+                </label>
+                <div class="staff-autocomplete-wrap">
+                  <input type="text"
+                         name="staff_query"
+                         id="receptionStaffSearch"
+                         class="form-control"
+                         placeholder="Start typing name, role, or email..."
+                         autocomplete="off">
+                  <div class="staff-suggest-menu" id="receptionSuggestMenu"></div>
+                </div>
+                <div class="staff-selected-chip" id="receptionSelectedChip">
+                  <span><i class="fas fa-user-check mr-1 text-success"></i> <span id="receptionSelectedText"></span></span>
+                  <button type="button" id="clearReceptionPick" class="btn btn-xs btn-link text-danger p-0">Clear</button>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="font-weight-bold small" for="receptionUserSelect">Or Select From List</label>
+                <select name="user_id" id="receptionUserSelect" class="form-control">
                   <option value="">— Select Your Name —</option>
                   {% for u in eligible_users %}
-                  <option value="{{ u.id }}" data-email="{{ u.email }}">
+                  <option value="{{ u.id }}"
+                          data-name="{{ u.get_full_name }}"
+                          data-role="{{ u.get_user_type_display }}"
+                          data-email="{{ u.email }}">
                     {{ u.get_full_name }} ({{ u.get_user_type_display }})
                   </option>
                   {% endfor %}
@@ -350,6 +429,117 @@
       }
       tick();
       setInterval(tick, 1000);
+
+      // Instant Type-Name Search + Dropdown Sync for Reception Kiosk
+      var $search = $("#receptionStaffSearch");
+      var $select = $("#receptionUserSelect");
+      var $menu = $("#receptionSuggestMenu");
+      var $chip = $("#receptionSelectedChip");
+      var $chipText = $("#receptionSelectedText");
+      var staffDirectory = [];
+      $select.find("option[value!='']").each(function () {
+        var $opt = $(this);
+        staffDirectory.push({
+          id: $opt.val(),
+          name: $opt.data("name") || $opt.text(),
+          role: $opt.data("role") || "",
+          email: $opt.data("email") || "",
+          searchKey: (($opt.data("name") || "") + " " + ($opt.data("role") || "") + " " + ($opt.data("email") || "")).toLowerCase()
+        });
+      });
+
+      function pickPerson(person) {
+        $select.val(person.id);
+        $search.val(person.name);
+        $chipText.text(person.name + " (" + person.role + ")");
+        $chip.css("display", "flex");
+        $menu.hide().empty();
+      }
+
+      function renderSuggestions(query) {
+        var q = (query || "").trim().toLowerCase();
+        if (!q) {
+          $menu.hide().empty();
+          return;
+        }
+        var matches = staffDirectory.filter(function (item) {
+          return item.searchKey.indexOf(q) !== -1;
+        }).slice(0, 10);
+
+        $menu.empty();
+        if (!matches.length) {
+          $menu.html('<div class="px-3 py-2 small text-muted">No matching staff found.</div>').show();
+          return;
+        }
+        matches.forEach(function (item, idx) {
+          var $row = $('<div class="staff-suggest-item"></div>')
+            .toggleClass("active", idx === 0)
+            .data("person", item)
+            .html(
+              '<div><div class="font-weight-bold small">' + $("<div>").text(item.name).html() + '</div>' +
+              '<div class="text-muted" style="font-size:0.72rem;">' + $("<div>").text(item.email).html() + '</div></div>' +
+              '<span class="badge badge-secondary">' + $("<div>").text(item.role).html() + '</span>'
+            );
+          $row.on("mousedown", function (e) {
+            e.preventDefault();
+            pickPerson($(this).data("person"));
+          });
+          $menu.append($row);
+        });
+        $menu.show();
+      }
+
+      $search.on("input focus", function () {
+        $select.val("");
+        $chip.hide();
+        renderSuggestions($(this).val());
+      });
+
+      $search.on("keydown", function (e) {
+        var $items = $menu.find(".staff-suggest-item");
+        if (!$items.length || !$menu.is(":visible")) return;
+        var $cur = $items.filter(".active");
+        var idx = $items.index($cur);
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          $cur.removeClass("active");
+          $items.eq((idx + 1) % $items.length).addClass("active");
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          $cur.removeClass("active");
+          $items.eq((idx - 1 + $items.length) % $items.length).addClass("active");
+        } else if (e.key === "Enter") {
+          if ($cur.length) {
+            e.preventDefault();
+            pickPerson($cur.data("person"));
+          }
+        } else if (e.key === "Escape") {
+          $menu.hide();
+        }
+      });
+
+      $select.on("change", function () {
+        var val = $(this).val();
+        var found = staffDirectory.find(function (p) { return p.id === val; });
+        if (found) {
+          pickPerson(found);
+        } else {
+          $chip.hide();
+        }
+      });
+
+      $("#clearReceptionPick").on("click", function () {
+        $select.val("");
+        $search.val("").focus();
+        $chip.hide();
+        $menu.hide();
+      });
+
+      $(document).on("click", function (e) {
+        if (!$(e.target).closest(".staff-autocomplete-wrap").length) {
+          $menu.hide();
+        }
+      });
     })();
   </script>
 </body>
