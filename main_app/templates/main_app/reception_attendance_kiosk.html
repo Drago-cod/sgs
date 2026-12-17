@@ -447,19 +447,49 @@
     }
 
     /* ================================================================
-       Real-Time Interactive JASS AI Reception Concierge
+       Real-Time Interactive JASS AI Reception Concierge (Click-to-Open Popup)
        ================================================================ */
+    .ai-chat-popup-dock {
+      position: fixed;
+      right: 20px;
+      bottom: 138px;
+      width: min(445px, calc(100vw - 28px));
+      z-index: 1055;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(22px) scale(0.94);
+      transform-origin: bottom right;
+      transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+                  visibility 260ms ease;
+    }
+    .ai-chat-popup-dock.is-open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+    @media (max-width: 575px) {
+      .ai-chat-popup-dock {
+        right: 12px;
+        left: 12px;
+        bottom: 124px;
+        width: auto;
+      }
+    }
     .ai-concierge-card {
-      border-radius: 18px !important;
-      border: 1px solid rgba(20, 184, 166, 0.32) !important;
-      box-shadow: 0 12px 32px rgba(20, 36, 58, 0.10) !important;
+      border-radius: 20px !important;
+      border: 1px solid rgba(56, 189, 248, 0.34) !important;
+      box-shadow: 0 22px 54px rgba(15, 23, 42, 0.28), 0 0 22px rgba(20, 184, 166, 0.14) !important;
       overflow: hidden;
-      background: rgba(255, 255, 255, 0.94) !important;
-      backdrop-filter: blur(14px);
+      background: rgba(255, 255, 255, 0.96) !important;
+      backdrop-filter: blur(16px);
+      margin-bottom: 0 !important;
     }
     [data-theme="dark"] .ai-concierge-card {
-      background: rgba(15, 23, 42, 0.92) !important;
-      border-color: rgba(45, 212, 191, 0.28) !important;
+      background: rgba(15, 23, 42, 0.96) !important;
+      border-color: rgba(56, 189, 248, 0.32) !important;
     }
     .ai-concierge-header {
       background: radial-gradient(circle at 22% 50%, #2C3643 0%, #1C242F 54%, #131B26 100%);
@@ -595,7 +625,8 @@
     .ai-ctrl-btn.active { background: #14B8A6; border-color: #2DD4BF; color: #FFFFFF; }
 
     .ai-chat-stream {
-      height: 290px;
+      height: 280px;
+      max-height: 44vh;
       overflow-y: auto;
       padding: 16px;
       display: flex;
@@ -969,7 +1000,7 @@
       .anim-in { opacity: 1 !important; }
     }
     @media print {
-      .no-print, .kiosk-ambient, .ai-concierge-card, .ai-floating-fab { display: none !important; }
+      .no-print, .kiosk-ambient, .ai-chat-popup-dock, .ai-concierge-card, .ai-floating-fab { display: none !important; }
       body { background: #FFFFFF !important; padding: 0 !important; }
       .anim-in { opacity: 1 !important; animation: none !important; }
     }
@@ -1179,9 +1210,9 @@
         </div>
       </div>
 
-      <!-- Right: Today's Live Digital Sign-In Register + Real-Time AI Concierge -->
+      <!-- Right: Today's Live Digital Sign-In Register -->
       <div class="col-lg-7 mb-3 anim-in anim-d6">
-        <div class="card kiosk-card mb-3">
+        <div class="card kiosk-card">
           <div class="card-header bg-gradient-teal d-flex flex-wrap justify-content-between align-items-center" style="gap: 10px;">
             <div class="d-flex align-items-center" style="gap: 8px;">
               <h3 class="card-title mb-0"><i class="fas fa-book-open mr-2"></i> Today's Reception Attendance Book</h3>
@@ -1242,172 +1273,173 @@
             </table>
           </div>
         </div>
-
-        <!-- Real-Time Interactive AI Reception Assistant -->
-        <div class="card ai-concierge-card no-print" id="jassAiConciergeCard">
-          <div class="ai-concierge-header">
-            <div class="d-flex align-items-center" style="gap: 12px;">
-              <!-- Animated Glossy Floating JASS Robot Mascot with School Logo on Chest -->
-              <div class="eve-stage-wrap jass-eve-mascot state-idle" id="jassHeaderMascot" title="JASS AI Reception Assistant">
-                <svg class="eve-svg" viewBox="0 0 180 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="JASS AI Robot Assistant with School Logo">
-                  <defs>
-                    <radialGradient id="eveShellGrad1" cx="35%" cy="24%" r="72%">
-                      <stop offset="0%" stop-color="#FFFFFF"/>
-                      <stop offset="56%" stop-color="#F1F5F9"/>
-                      <stop offset="86%" stop-color="#D4DEE9"/>
-                      <stop offset="100%" stop-color="#B8C5D6"/>
-                    </radialGradient>
-                    <radialGradient id="eveTorsoGrad1" cx="36%" cy="22%" r="76%">
-                      <stop offset="0%" stop-color="#FFFFFF"/>
-                      <stop offset="58%" stop-color="#EEF2F7"/>
-                      <stop offset="88%" stop-color="#CFD9E5"/>
-                      <stop offset="100%" stop-color="#B0BECE"/>
-                    </radialGradient>
-                    <linearGradient id="eveCollarGrad1" x1="0%" y1="0%" x2="100%" y2="0%">
-                      <stop offset="0%" stop-color="#94A3B8"/>
-                      <stop offset="35%" stop-color="#CBD5E1"/>
-                      <stop offset="70%" stop-color="#E2E8F0"/>
-                      <stop offset="100%" stop-color="#94A3B8"/>
-                    </linearGradient>
-                    <radialGradient id="eveVisorGrad1" cx="42%" cy="28%" r="72%">
-                      <stop offset="0%" stop-color="#1E293B"/>
-                      <stop offset="35%" stop-color="#090D16"/>
-                      <stop offset="100%" stop-color="#020408"/>
-                    </radialGradient>
-                    <filter id="eveEyeGlow1" x="-40%" y="-40%" width="180%" height="180%">
-                      <feGaussianBlur stdDeviation="2.6" result="blur"/>
-                      <feMerge>
-                        <feMergeNode in="blur"/>
-                        <feMergeNode in="SourceGraphic"/>
-                      </feMerge>
-                    </filter>
-                    <pattern id="eveScanlines1" width="4" height="3.2" patternUnits="userSpaceOnUse">
-                      <rect width="4" height="1.8" fill="#FFFFFF"/>
-                      <rect y="1.8" width="4" height="1.4" fill="#000000" fill-opacity="0.42"/>
-                    </pattern>
-                    <mask id="eveEyeScanMask1">
-                      <rect x="60" y="36" width="76" height="46" fill="url(#eveScanlines1)"/>
-                    </mask>
-                    <clipPath id="eveChestLogoClip1">
-                      <circle cx="90" cy="133" r="15.5"/>
-                    </clipPath>
-                  </defs>
-
-                  <!-- Soft Hovering Shadow -->
-                  <ellipse class="eve-shadow" cx="90" cy="197" rx="34" ry="6.5" fill="#020617"/>
-
-                  <g class="eve-float-group">
-                    <!-- Recessed Cool-Silver Neck Collar -->
-                    <ellipse cx="90" cy="98" rx="36" ry="10.5" fill="url(#eveCollarGrad1)"/>
-                    <ellipse cx="90" cy="96" rx="28" ry="6.5" fill="#64748B" opacity="0.55"/>
-                    <!-- Subtle Left Shoulder Vent Lines -->
-                    <g stroke="#64748B" stroke-width="1.4" stroke-linecap="round" opacity="0.55">
-                      <line x1="65" y1="95" x2="68" y2="100"/>
-                      <line x1="69" y1="95" x2="72" y2="100"/>
-                      <line x1="73" y1="95" x2="76" y2="100"/>
-                    </g>
-
-                    <!-- Glossy White Tapered Egg Torso -->
-                    <path d="M54,97 C53,139 68,176 90,179 C112,176 127,139 126,97 C114,105 66,105 54,97 Z" fill="url(#eveTorsoGrad1)"/>
-                    <!-- Soft Left Specular Glare on Torso -->
-                    <path d="M62,108 C61,134 69,158 80,169 C74,155 70,134 70,110 Z" fill="#FFFFFF" opacity="0.72"/>
-
-                    <!-- JASS School Logo Emblem on Robot Chest -->
-                    <g class="eve-chest-emblem">
-                      <circle class="eve-chest-glow" cx="90" cy="133" r="19.5" fill="none" stroke="#38BDF8" stroke-width="1.6" opacity="0.55"/>
-                      <circle cx="90" cy="133" r="17.2" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
-                      <image href="{% static 'img/logo.jpeg' %}" x="74.5" y="117.5" width="31" height="31" preserveAspectRatio="xMidYMid slice" clip-path="url(#eveChestLogoClip1)"/>
-                      <!-- Subtle Glass Lens Glint over Chest Logo -->
-                      <path d="M77,127 C80,120 88,117 97,120 C91,121 83,124 77,127 Z" fill="#FFFFFF" opacity="0.45"/>
-                    </g>
-
-                    <!-- Detached Floating Left Arm -->
-                    <g class="eve-arm-left">
-                      <path d="M52,96 C41,94 31,117 29,144 C28,155 34,160 40,154 C48,145 57,121 57,104 C57,99 55,96 52,96 Z" fill="url(#eveShellGrad1)"/>
-                      <path d="M47,103 C41,111 36,127 35,143" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.78"/>
-                    </g>
-
-                    <!-- Detached Floating Right Arm (Raised/Waving Pose) -->
-                    <g class="eve-arm-right">
-                      <path d="M123,103 C131,99 144,116 146,136 C148,150 138,159 128,153 C119,147 112,124 115,111 C116,106 119,104 123,103 Z" fill="url(#eveShellGrad1)"/>
-                      <path d="M126,110 C131,118 135,131 136,143" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" fill="none" opacity="0.75"/>
-                    </g>
-
-                    <!-- Glossy Floating Oval Head -->
-                    <g class="eve-head-group">
-                      <ellipse cx="91" cy="54" rx="45" ry="37" fill="url(#eveShellGrad1)"/>
-                      <!-- Top Dome Specular Highlight -->
-                      <ellipse cx="78" cy="31" rx="22" ry="9" transform="rotate(-14 78 31)" fill="#FFFFFF" opacity="0.78"/>
-                      <!-- Jet-Black Oval Glass Visor -->
-                      <ellipse cx="96" cy="59" rx="31" ry="22" fill="url(#eveVisorGrad1)" stroke="#1E293B" stroke-width="1"/>
-                      <!-- Subtle Curved Visor Glass Sheen -->
-                      <path d="M72,50 C79,40 101,37 118,45 C104,42 84,43 72,50 Z" fill="#FFFFFF" opacity="0.14"/>
-
-                      <!-- Expressive Glowing Cyan-Blue Scanline LED Eyes -->
-                      <g class="eve-eyes-group" filter="url(#eveEyeGlow1)" mask="url(#eveEyeScanMask1)">
-                        <path class="eve-eyes-led" d="M74,60 C79,53 89,54 93,61 C88,61 79,60 74,60 Z" fill="#38BDF8"/>
-                        <path class="eve-eyes-led" d="M101,61 C106,54 116,54 121,60 C115,61 107,61 101,61 Z" fill="#38BDF8"/>
-                      </g>
-                    </g>
-                  </g>
-                </svg>
-              </div>
-              <div style="position: relative; z-index: 1;">
-                <div class="font-weight-bold" style="font-size: 1rem; letter-spacing: -0.01em;">
-                  JASS AI Reception Concierge
-                </div>
-                <div class="ai-online-pill">
-                  <span class="ai-online-dot"></span>
-                  <span id="aiLiveStatusText">Online &middot; Real-Time Staff Assistant</span>
-                </div>
-                <div style="font-size: 0.72rem; color: rgba(226, 232, 240, 0.78); margin-top: 2px;">
-                  Click me or ask anything about check-in, campus status &amp; classes
-                </div>
-              </div>
-            </div>
-            <div class="ai-header-controls" style="position: relative; z-index: 1;">
-              <button type="button" id="aiVoiceReplyToggle" class="ai-ctrl-btn" title="Toggle Spoken AI Voice Replies">
-                <i class="fas fa-volume-mute mr-1" id="aiVoiceReplyIcon"></i>
-                <span id="aiVoiceReplyLabel">Voice Off</span>
-              </button>
-              <button type="button" id="aiClearChatBtn" class="ai-ctrl-btn" title="Reset conversation">
-                <i class="fas fa-redo-alt"></i>
-              </button>
-            </div>
-          </div>
-
-          <div class="ai-chat-stream" id="aiChatStream" aria-live="polite"></div>
-
-          <div class="ai-suggestions-bar" id="aiSuggestionsBar">
-            <button type="button" class="ai-chip-btn" data-prompt="Who is on campus right now?">Who is on campus now?</button>
-            <button type="button" class="ai-chip-btn" data-prompt="Help me check in">Help me check in</button>
-            <button type="button" class="ai-chip-btn" data-prompt="What are my classes today?">My classes today</button>
-            <button type="button" class="ai-chip-btn" data-prompt="What is the punctuality cutoff?">Punctuality cutoff</button>
-            <button type="button" class="ai-chip-btn" data-prompt="Where are reception logs sent?">Where are logs sent?</button>
-          </div>
-
-          <form id="aiReceptionChatForm" class="ai-input-bar" autocomplete="off">
-            <button type="button" id="aiMicBtn" class="ai-icon-btn ai-mic-btn" title="Speak to AI Assistant (Voice Input)">
-              <i class="fas fa-microphone"></i>
-            </button>
-            <input type="text"
-                   id="aiChatInput"
-                   placeholder="Ask anything in real time — e.g. 'Help me check in, I am...' or 'Who is on campus?'"
-                   aria-label="Message JASS AI Reception Assistant">
-            <button type="submit" id="aiSendBtn" class="ai-icon-btn ai-send-btn" title="Send message">
-              <i class="fas fa-paper-plane"></i>
-            </button>
-          </form>
-        </div>
       </div>
     </div>
   </div>
 
-  <!-- Floating Interactive Hovering JASS Robot Launcher (with School Logo on Chest) -->
-  <button type="button" id="aiFloatingFab" class="ai-floating-fab no-print" title="Chat with JASS AI Reception Assistant">
-    <span class="ai-fab-bubble">
+  <!-- Click-to-Open Floating JASS AI Reception Concierge Chat Popup -->
+  <div class="ai-chat-popup-dock no-print" id="aiChatPopupDock" role="dialog" aria-label="JASS AI Reception Concierge Chat" aria-hidden="true">
+    <div class="card ai-concierge-card" id="jassAiConciergeCard">
+      <div class="ai-concierge-header">
+        <div class="d-flex align-items-center" style="gap: 10px; min-width: 0;">
+          <!-- Animated Glossy Floating JASS Robot Mascot with School Logo on Chest -->
+          <div class="eve-stage-wrap jass-eve-mascot state-idle" id="jassHeaderMascot" style="width: 66px; height: 76px;" title="JASS AI Reception Assistant">
+            <svg class="eve-svg" viewBox="0 0 180 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="JASS AI Robot Assistant with School Logo">
+              <defs>
+                <radialGradient id="eveShellGrad1" cx="35%" cy="24%" r="72%">
+                  <stop offset="0%" stop-color="#FFFFFF"/>
+                  <stop offset="56%" stop-color="#F1F5F9"/>
+                  <stop offset="86%" stop-color="#D4DEE9"/>
+                  <stop offset="100%" stop-color="#B8C5D6"/>
+                </radialGradient>
+                <radialGradient id="eveTorsoGrad1" cx="36%" cy="22%" r="76%">
+                  <stop offset="0%" stop-color="#FFFFFF"/>
+                  <stop offset="58%" stop-color="#EEF2F7"/>
+                  <stop offset="88%" stop-color="#CFD9E5"/>
+                  <stop offset="100%" stop-color="#B0BECE"/>
+                </radialGradient>
+                <linearGradient id="eveCollarGrad1" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#94A3B8"/>
+                  <stop offset="35%" stop-color="#CBD5E1"/>
+                  <stop offset="70%" stop-color="#E2E8F0"/>
+                  <stop offset="100%" stop-color="#94A3B8"/>
+                </linearGradient>
+                <radialGradient id="eveVisorGrad1" cx="42%" cy="28%" r="72%">
+                  <stop offset="0%" stop-color="#1E293B"/>
+                  <stop offset="35%" stop-color="#090D16"/>
+                  <stop offset="100%" stop-color="#020408"/>
+                </radialGradient>
+                <filter id="eveEyeGlow1" x="-40%" y="-40%" width="180%" height="180%">
+                  <feGaussianBlur stdDeviation="2.6" result="blur"/>
+                  <feMerge>
+                    <feMergeNode in="blur"/>
+                    <feMergeNode in="SourceGraphic"/>
+                  </feMerge>
+                </filter>
+                <pattern id="eveScanlines1" width="4" height="3.2" patternUnits="userSpaceOnUse">
+                  <rect width="4" height="1.8" fill="#FFFFFF"/>
+                  <rect y="1.8" width="4" height="1.4" fill="#000000" fill-opacity="0.42"/>
+                </pattern>
+                <mask id="eveEyeScanMask1">
+                  <rect x="60" y="36" width="76" height="46" fill="url(#eveScanlines1)"/>
+                </mask>
+                <clipPath id="eveChestLogoClip1">
+                  <circle cx="90" cy="133" r="15.5"/>
+                </clipPath>
+              </defs>
+
+              <!-- Soft Hovering Shadow -->
+              <ellipse class="eve-shadow" cx="90" cy="197" rx="34" ry="6.5" fill="#020617"/>
+
+              <g class="eve-float-group">
+                <!-- Recessed Cool-Silver Neck Collar -->
+                <ellipse cx="90" cy="98" rx="36" ry="10.5" fill="url(#eveCollarGrad1)"/>
+                <ellipse cx="90" cy="96" rx="28" ry="6.5" fill="#64748B" opacity="0.55"/>
+                <!-- Subtle Left Shoulder Vent Lines -->
+                <g stroke="#64748B" stroke-width="1.4" stroke-linecap="round" opacity="0.55">
+                  <line x1="65" y1="95" x2="68" y2="100"/>
+                  <line x1="69" y1="95" x2="72" y2="100"/>
+                  <line x1="73" y1="95" x2="76" y2="100"/>
+                </g>
+
+                <!-- Glossy White Tapered Egg Torso -->
+                <path d="M54,97 C53,139 68,176 90,179 C112,176 127,139 126,97 C114,105 66,105 54,97 Z" fill="url(#eveTorsoGrad1)"/>
+                <!-- Soft Left Specular Glare on Torso -->
+                <path d="M62,108 C61,134 69,158 80,169 C74,155 70,134 70,110 Z" fill="#FFFFFF" opacity="0.72"/>
+
+                <!-- JASS School Logo Emblem on Robot Chest -->
+                <g class="eve-chest-emblem">
+                  <circle class="eve-chest-glow" cx="90" cy="133" r="19.5" fill="none" stroke="#38BDF8" stroke-width="1.6" opacity="0.55"/>
+                  <circle cx="90" cy="133" r="17.2" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+                  <image href="{% static 'img/logo.jpeg' %}" x="74.5" y="117.5" width="31" height="31" preserveAspectRatio="xMidYMid slice" clip-path="url(#eveChestLogoClip1)"/>
+                  <!-- Subtle Glass Lens Glint over Chest Logo -->
+                  <path d="M77,127 C80,120 88,117 97,120 C91,121 83,124 77,127 Z" fill="#FFFFFF" opacity="0.45"/>
+                </g>
+
+                <!-- Detached Floating Left Arm -->
+                <g class="eve-arm-left">
+                  <path d="M52,96 C41,94 31,117 29,144 C28,155 34,160 40,154 C48,145 57,121 57,104 C57,99 55,96 52,96 Z" fill="url(#eveShellGrad1)"/>
+                  <path d="M47,103 C41,111 36,127 35,143" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.78"/>
+                </g>
+
+                <!-- Detached Floating Right Arm (Raised/Waving Pose) -->
+                <g class="eve-arm-right">
+                  <path d="M123,103 C131,99 144,116 146,136 C148,150 138,159 128,153 C119,147 112,124 115,111 C116,106 119,104 123,103 Z" fill="url(#eveShellGrad1)"/>
+                  <path d="M126,110 C131,118 135,131 136,143" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" fill="none" opacity="0.75"/>
+                </g>
+
+                <!-- Glossy Floating Oval Head -->
+                <g class="eve-head-group">
+                  <ellipse cx="91" cy="54" rx="45" ry="37" fill="url(#eveShellGrad1)"/>
+                  <!-- Top Dome Specular Highlight -->
+                  <ellipse cx="78" cy="31" rx="22" ry="9" transform="rotate(-14 78 31)" fill="#FFFFFF" opacity="0.78"/>
+                  <!-- Jet-Black Oval Glass Visor -->
+                  <ellipse cx="96" cy="59" rx="31" ry="22" fill="url(#eveVisorGrad1)" stroke="#1E293B" stroke-width="1"/>
+                  <!-- Subtle Curved Visor Glass Sheen -->
+                  <path d="M72,50 C79,40 101,37 118,45 C104,42 84,43 72,50 Z" fill="#FFFFFF" opacity="0.14"/>
+
+                  <!-- Expressive Glowing Cyan-Blue Scanline LED Eyes -->
+                  <g class="eve-eyes-group" filter="url(#eveEyeGlow1)" mask="url(#eveEyeScanMask1)">
+                    <path class="eve-eyes-led" d="M74,60 C79,53 89,54 93,61 C88,61 79,60 74,60 Z" fill="#38BDF8"/>
+                    <path class="eve-eyes-led" d="M101,61 C106,54 116,54 121,60 C115,61 107,61 101,61 Z" fill="#38BDF8"/>
+                  </g>
+                </g>
+              </g>
+            </svg>
+          </div>
+          <div style="position: relative; z-index: 1; min-width: 0;">
+            <div class="font-weight-bold" style="font-size: 0.95rem; letter-spacing: -0.01em;">
+              JASS AI Reception Concierge
+            </div>
+            <div class="ai-online-pill">
+              <span class="ai-online-dot"></span>
+              <span id="aiLiveStatusText">Online &middot; Real-Time Staff Assistant</span>
+            </div>
+          </div>
+        </div>
+        <div class="ai-header-controls" style="position: relative; z-index: 1;">
+          <button type="button" id="aiVoiceReplyToggle" class="ai-ctrl-btn" title="Toggle Spoken AI Voice Replies">
+            <i class="fas fa-volume-mute" id="aiVoiceReplyIcon"></i>
+            <span id="aiVoiceReplyLabel" class="d-none d-sm-inline ml-1">Voice</span>
+          </button>
+          <button type="button" id="aiClearChatBtn" class="ai-ctrl-btn" title="Reset conversation">
+            <i class="fas fa-redo-alt"></i>
+          </button>
+          <button type="button" id="aiCloseChatBtn" class="ai-ctrl-btn" title="Close chat" aria-label="Close chat">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="ai-chat-stream" id="aiChatStream" aria-live="polite"></div>
+
+      <div class="ai-suggestions-bar" id="aiSuggestionsBar">
+        <button type="button" class="ai-chip-btn" data-prompt="Who is on campus right now?">Who is on campus now?</button>
+        <button type="button" class="ai-chip-btn" data-prompt="Help me check in">Help me check in</button>
+        <button type="button" class="ai-chip-btn" data-prompt="What are my classes today?">My classes today</button>
+        <button type="button" class="ai-chip-btn" data-prompt="What is the punctuality cutoff?">Punctuality cutoff</button>
+      </div>
+
+      <form id="aiReceptionChatForm" class="ai-input-bar" autocomplete="off">
+        <button type="button" id="aiMicBtn" class="ai-icon-btn ai-mic-btn" title="Speak to AI Assistant (Voice Input)">
+          <i class="fas fa-microphone"></i>
+        </button>
+        <input type="text"
+               id="aiChatInput"
+               placeholder="Ask anything — e.g. your name, 'Who is on campus?'"
+               aria-label="Message JASS AI Reception Assistant">
+        <button type="submit" id="aiSendBtn" class="ai-icon-btn ai-send-btn" title="Send message">
+          <i class="fas fa-paper-plane"></i>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Floating Interactive Hovering JASS Robot Launcher (Click to Open/Close Chat) -->
+  <button type="button" id="aiFloatingFab" class="ai-floating-fab no-print" aria-expanded="false" aria-controls="aiChatPopupDock" title="Click to chat with JASS AI Reception Assistant">
+    <span class="ai-fab-bubble" id="aiFabBubble">
       <span class="ai-online-dot"></span>
-      <span>Ask JASS AI</span>
+      <span id="aiFabLabel">Ask JASS AI</span>
     </span>
     <span class="ai-fab-robot-box jass-eve-mascot state-idle" id="jassFabMascot">
       <svg class="eve-svg" viewBox="0 0 180 210" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -2063,22 +2095,61 @@
           $micBtn.hide();
         }
 
-        // Smooth scroll & focus when header button, header mascot, or floating robot is clicked
-        function focusAiAssistant() {
-          setMascotMood("happy", 2200);
-          var card = document.getElementById("jassAiConciergeCard");
-          if (card) {
-            card.scrollIntoView({ behavior: "smooth", block: "center" });
-          }
-          setTimeout(function () { $input.focus(); }, 300);
-        }
-        $("#focusAiConciergeBtn, #aiFloatingFab, #jassHeaderMascot").on("click", focusAiAssistant);
+        // Click-to-Open / Close Floating Chat Popup State
+        var $popupDock = $("#aiChatPopupDock");
+        var $fabBtn = $("#aiFloatingFab");
+        var $fabLabel = $("#aiFabLabel");
+        var hasGreeted = false;
 
-        // When a staff member picks their name on the left, offer a personalized prompt in the chat!
+        function openAiChat() {
+          $popupDock.addClass("is-open").attr("aria-hidden", "false");
+          $fabBtn.attr("aria-expanded", "true");
+          $fabLabel.text("Close Chat");
+          setMascotMood("happy", 2200);
+          if (!hasGreeted) {
+            hasGreeted = true;
+            greetOnLoad();
+          }
+          setTimeout(function () { $input.focus(); }, 220);
+        }
+
+        function closeAiChat() {
+          $popupDock.removeClass("is-open").attr("aria-hidden", "true");
+          $fabBtn.attr("aria-expanded", "false");
+          $fabLabel.text("Ask JASS AI");
+          setMascotMood("idle");
+        }
+
+        function toggleAiChat() {
+          if ($popupDock.hasClass("is-open")) {
+            closeAiChat();
+          } else {
+            openAiChat();
+          }
+        }
+
+        $fabBtn.on("click", toggleAiChat);
+        $("#focusAiConciergeBtn").on("click", openAiChat);
+        $("#aiCloseChatBtn").on("click", closeAiChat);
+        $("#jassHeaderMascot").on("click", function () {
+          setMascotMood("happy", 2200);
+          $input.focus();
+        });
+        $(document).on("keydown", function (e) {
+          if (e.key === "Escape" && $popupDock.hasClass("is-open")) {
+            closeAiChat();
+          }
+        });
+
+        // When a staff member picks their name on the left, queue a personalized prompt in the chat
         $select.on("change", function () {
           var val = $(this).val();
           var found = staffDirectory.find(function (p) { return p.id === val; });
           if (found) {
+            if (!hasGreeted) {
+              hasGreeted = true;
+              $stream.empty();
+            }
             appendMessage(
               "bot",
               "Hello " + found.name + "! You're selected in the Check-In form. Need your arrival status or today's classes?",
@@ -2092,8 +2163,6 @@
             ]);
           }
         });
-
-        greetOnLoad();
       })();
     })();
   </script>

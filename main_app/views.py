@@ -690,6 +690,29 @@ def reception_ai_chat(request):
         )
         suggestions = ["Who is on campus now?", "Help me check in"]
 
+    elif mentioned_user and len(q.split()) <= 5:
+        rec = next((r for r in today_logs if r.user_id == mentioned_user.id), None)
+        if rec and rec.check_in_time and not rec.check_out_time:
+            reply = (
+                f"{greeting_word}, {mentioned_user.get_full_name()}! You checked in today at {rec.check_in_time.strftime('%H:%M')} "
+                f"({rec.get_status_display()}) and are currently on campus. I've selected your name in the reception form on the left "
+                f"if you're ready to check out — or ask me for your classes today!"
+            )
+            suggestions = ["What are my classes today?", "Who is on campus right now?", "Help me check out"]
+        elif rec and rec.check_in_time and rec.check_out_time:
+            reply = (
+                f"{greeting_word}, {mentioned_user.get_full_name()}! Today you checked in at {rec.check_in_time.strftime('%H:%M')} "
+                f"and checked out at {rec.check_out_time.strftime('%H:%M')} (Duration: {rec.duration_display}). "
+                f"I've selected you in the form on the left. How else can I assist you?"
+            )
+            suggestions = ["What are my classes today?", "Who is on campus right now?", "Where are reception logs sent?"]
+        else:
+            reply = (
+                f"{greeting_word}, {mentioned_user.get_full_name()}! Welcome to JASS Reception. "
+                f"I've selected your name in the Check-In form on the left — just enter your password and click 'Check In'!"
+            )
+            suggestions = ["What are my classes today?", "Who is on campus right now?", "Punctuality cutoff time"]
+
     else:
         name_hint = f" ({mentioned_user.get_full_name()} selected)" if mentioned_user else ""
         reply = (
