@@ -29,6 +29,7 @@ from .models import (
     LessonAttendanceSession,
     NotificationStaff,
     NotificationStudent,
+    ReceptionAttendanceLog,
     Staff,
     Student,
     StudentMessage,
@@ -138,6 +139,26 @@ def get_user_notifications(user, limit=30):
                 "link": reverse("admin_teacher_lesson_reports"),
             })
 
+        # Reception Check-In / Check-Out logs for Staff, DOS, and Bursar -> Admin
+        for rec in ReceptionAttendanceLog.objects.filter(
+            date=timezone.localdate(), sent_to_admin=True
+        ).select_related("user").order_by("-updated_at")[:8]:
+            in_str = rec.check_in_time.strftime("%H:%M") if rec.check_in_time else "—"
+            out_str = rec.check_out_time.strftime("%H:%M") if rec.check_out_time else "On Campus"
+            items.append({
+                "id": rec.id,
+                "kind": "info_link",
+                "category": f"Reception · {rec.get_role_snapshot_display()}",
+                "severity": "HIGH" if rec.status == "LATE" else "LOW",
+                "icon": "fa-door-open",
+                "title": f"{rec.user.get_full_name()} ({rec.get_status_display()})",
+                "message": f"Check-In: {in_str} · Check-Out: {out_str}" + (f" · {rec.notes}" if rec.notes else ""),
+                "created_at": rec.updated_at,
+                "is_unread": rec.status == "LATE",
+                "needs_action": False,
+                "link": reverse("admin_reception_attendance"),
+            })
+
     # 2. Director of Studies (DOS) — STUDENT AFFAIRS & ACADEMICS
     elif role == "4":
         for alert in AIAttendanceNotification.objects.filter(
@@ -213,6 +234,26 @@ def get_user_notifications(user, limit=30):
                 "is_unread": True,
                 "needs_action": True,
                 "link": reverse("dos_lesson_attendance_reports"),
+            })
+
+        # Reception Check-In / Check-Out logs for Teaching Staff ONLY -> DOS (DOS & Bursar excluded!)
+        for rec in ReceptionAttendanceLog.objects.filter(
+            date=timezone.localdate(), sent_to_dos=True, role_snapshot__in=("2", "6")
+        ).select_related("user").order_by("-updated_at")[:8]:
+            in_str = rec.check_in_time.strftime("%H:%M") if rec.check_in_time else "—"
+            out_str = rec.check_out_time.strftime("%H:%M") if rec.check_out_time else "On Campus"
+            items.append({
+                "id": rec.id,
+                "kind": "info_link",
+                "category": "Staff Reception Check-In",
+                "severity": "HIGH" if rec.status == "LATE" else "LOW",
+                "icon": "fa-door-open",
+                "title": f"{rec.user.get_full_name()} ({rec.get_status_display()})",
+                "message": f"Check-In: {in_str} · Check-Out: {out_str}",
+                "created_at": rec.updated_at,
+                "is_unread": rec.status == "LATE",
+                "needs_action": False,
+                "link": reverse("dos_reception_attendance"),
             })
 
         for exam in Examination.objects.filter(

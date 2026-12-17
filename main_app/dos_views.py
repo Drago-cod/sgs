@@ -18,6 +18,7 @@ from .models import (
     DirectorOfStudies,
     Examination,
     LessonAttendanceSession,
+    ReceptionAttendanceLog,
     Session,
     Staff,
     Student,
@@ -387,3 +388,40 @@ def dos_forward_lesson_report_to_admin(request, lesson_id):
         f"('{lesson.lesson_topic}' — {lesson.attended_count} attended, {lesson.missed_count} missed) to Admin.",
     )
     return redirect("dos_lesson_attendance_reports")
+
+
+def dos_reception_attendance(request):
+    """DOS views reception check-in & check-out logs for Teaching Staff ONLY (DOS & Bursar logs go to Admin only)."""
+    from django.utils.dateparse import parse_date
+
+    date_param = request.GET.get("date", "").strip()
+    selected_date = parse_date(date_param) if date_param else timezone.localdate()
+    if not selected_date:
+        selected_date = timezone.localdate()
+
+    logs = list(
+        ReceptionAttendanceLog.objects.filter(
+            sent_to_dos=True,
+            role_snapshot__in=("2", "6"),
+            date=selected_date,
+        ).select_related("user")
+    )
+    recent_history = list(
+        ReceptionAttendanceLog.objects.filter(
+            sent_to_dos=True,
+            role_snapshot__in=("2", "6"),
+        )
+        .select_related("user")
+        .order_by("-date", "-check_in_time")[:30]
+    )
+
+    context = {
+        "page_title": "Staff Reception Check-In & Check-Out Logs (DOS)",
+        "selected_date": selected_date,
+        "logs": logs,
+        "recent_history": recent_history,
+        "total_checked_in": sum(1 for l in logs if l.check_in_time),
+        "total_checked_out": sum(1 for l in logs if l.check_out_time),
+        "total_late": sum(1 for l in logs if l.status == "LATE"),
+    }
+    return render(request, "dos_template/dos_reception_attendance.html", context)

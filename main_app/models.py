@@ -616,6 +616,63 @@ class TeacherAttendance(models.Model):
         return f"{self.staff} - {self.date} ({self.get_status_display()})"
 
 
+class ReceptionAttendanceLog(models.Model):
+    """Digital Reception Sign-In / Sign-Out Book replacing the paper register at reception."""
+
+    STATUS_CHOICES = (
+        ("ON_TIME", "On Time"),
+        ("LATE", "Late"),
+    )
+
+    user = models.ForeignKey(
+        CustomUser, on_delete=models.CASCADE, related_name="reception_logs"
+    )
+    role_snapshot = models.CharField(max_length=2, choices=CustomUser.USER_TYPE, default="2")
+    date = models.DateField(default=timezone.localdate, db_index=True)
+    check_in_time = models.TimeField(null=True, blank=True)
+    check_out_time = models.TimeField(null=True, blank=True)
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default="ON_TIME")
+    notes = models.CharField(max_length=255, blank=True, default="")
+    recorded_by = models.ForeignKey(
+        CustomUser,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="recorded_reception_logs",
+    )
+    # Routing flags: Staff ('2', '6') -> Admin & DOS; DOS ('4') & Bursar ('5') -> Admin ONLY
+    sent_to_admin = models.BooleanField(default=True)
+    sent_to_dos = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-date", "-check_in_time", "user__first_name", "user__last_name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "date"],
+                name="unique_reception_log_per_user_per_day",
+            ),
+        ]
+
+    @property
+    def is_checked_out(self):
+        return self.check_out_time is not None
+
+    @property
+    def duration_display(self):
+        if not self.check_in_time or not self.check_out_time:
+            return "—"
+        in_mins = self.check_in_time.hour * 60 + self.check_in_time.minute
+        out_mins = self.check_out_time.hour * 60 + self.check_out_time.minute
+        diff = max(0, out_mins - in_mins)
+        hours, mins = divmod(diff, 60)
+        return f"{hours}h {mins:02d}m"
+
+    def __str__(self):
+        return f"{self.user.get_full_name()} ({self.get_role_snapshot_display()}) — {self.date}"
+
+
 class AIAttendanceNotification(models.Model):
     TARGET_TYPES = (
         ("STUDENT", "Student"),

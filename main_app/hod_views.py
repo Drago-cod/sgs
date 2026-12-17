@@ -84,6 +84,19 @@ def _build_admin_notifications(request):
             'link': reverse('admin_teacher_lesson_reports'),
         })
 
+    for rec in ReceptionAttendanceLog.objects.filter(
+        date=timezone.localdate(), sent_to_admin=True
+    ).select_related('user').order_by('-updated_at')[:5]:
+        in_str = rec.check_in_time.strftime('%H:%M') if rec.check_in_time else '—'
+        out_str = rec.check_out_time.strftime('%H:%M') if rec.check_out_time else 'On Campus'
+        notifications.append({
+            'category': f"Reception Sign-In ({rec.get_role_snapshot_display()})",
+            'title': f"{rec.user.get_full_name()} — {rec.get_status_display()}",
+            'message': f"Check-In: {in_str} · Check-Out: {out_str}",
+            'created_at': rec.updated_at,
+            'link': reverse('admin_reception_attendance'),
+        })
+
     return sorted(notifications, key=lambda item: item['created_at'], reverse=True)[:10]
 
 
@@ -1393,3 +1406,52 @@ def admin_acknowledge_lesson_report(request, lesson_id):
         f"Acknowledged lesson report for {lesson.teacher.admin.get_full_name()} ('{lesson.lesson_topic}').",
     )
     return redirect("admin_teacher_lesson_reports")
+
+
+def admin_reception_attendance(request):
+    """Admin views ALL reception check-in & check-out logs: Teaching Staff, DOS, and Bursar."""
+    date_param = request.GET.get("date", "").strip()
+    selected_date = parse_date(date_param) if date_param else timezone.localdate()
+    if not selected_date:
+        selected_date = timezone.localdate()
+
+    role_group = request.GET.get("group", "ALL").strip().upper()
+    user_id = request.GET.get("user", "").strip()
+
+    qs = ReceptionAttendanceLog.objects.filter(
+        sent_to_admin=True, date=selected_date
+    ).select_related("user", "recorded_by")
+
+    if role_group == "STAFF":
+        qs = qs.filter(role_snapshot__in=("2", "6"))
+    elif role_group == "LEADERSHIP":
+        qs = qs.filter(role_snapshot__in=("4", "5"))
+    elif role_group in ("2", "6", "4", "5"):
+        qs = qs.filter(role_snapshot=role_group)
+
+    if user_id.isdigit():
+        qs = qs.filter(user_id=int(user_id))
+
+    logs = list(qs)
+    recent_history = list(
+        ReceptionAttendanceLog.objects.filter(sent_to_admin=True)
+        .select_related("user")
+        .order_by("-date", "-check_in_time")[:40]
+    )
+
+    context = {
+        "page_title": "Reception Attendance Register (Staff, DOS & Bursar)",
+        "selected_date": selected_date,
+        "role_group": role_group,
+        "selected_user_id": user_id,
+        "logs": logs,
+        "recent_history": recent_history,
+        "all_personnel": CustomUser.objects.filter(
+            user_type__in=("2", "6", "4", "5")
+        ).order_by("first_name", "last_name", "third_name"),
+        "total_checked_in": sum(1 for l in logs if l.check_in_time),
+        "total_checked_out": sum(1 for l in logs if l.check_out_time),
+        "total_late": sum(1 for l in logs if l.status == "LATE"),
+        "dos_bursar_count": sum(1 for l in logs if l.role_snapshot in ("4", "5")),
+    }
+    return render(request, "hod_template/admin_reception_attendance.html", context)

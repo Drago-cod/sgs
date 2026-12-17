@@ -91,9 +91,12 @@ class LoginCheckMiddleWare(MiddlewareMixin):
         modulename = view_func.__module__
         view_name = view_func.__name__
 
-        # Standalone Student Attendance Check-In Portal: always opens the isolated
-        # student check-in dashboard for shared links / QR scans (never teacher dashboard).
-        if modulename == 'main_app.views' and view_name == 'public_attendance_checkin':
+        # Standalone Student Attendance Check-In Portal & Reception Desk Kiosk:
+        # always accessible directly without bouncing to role dashboards.
+        if modulename == 'main_app.views' and view_name in (
+            'public_attendance_checkin',
+            'reception_attendance_kiosk',
+        ):
             return None
 
         # If anyone other than an authenticated Student opens /student/attendance/checkin/,

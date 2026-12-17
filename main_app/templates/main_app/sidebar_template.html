@@ -88,6 +88,20 @@
                     </a>
                 </li>
                 <li class="nav-item">
+                    {% url 'admin_reception_attendance' as admin_reception_attendance %}
+                    <a href="{{admin_reception_attendance}}" class="nav-link {% if admin_reception_attendance == request.path %} active {% endif %}">
+                        <i class="nav-icon fas fa-door-open"></i>
+                        <p>Reception Sign-In Logs</p>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    {% url 'reception_attendance_kiosk' as reception_attendance_kiosk %}
+                    <a href="{{reception_attendance_kiosk}}" class="nav-link {% if reception_attendance_kiosk == request.path %} active {% endif %}">
+                        <i class="nav-icon fas fa-tablet-alt"></i>
+                        <p>Reception Desk Kiosk</p>
+                    </a>
+                </li>
+                <li class="nav-item">
                     {% url 'elearning_classrooms' as elearning_classrooms %}
                     <a href="{{elearning_classrooms}}" class="nav-link {% if elearning_classrooms == request.path %} active {% endif %}">
                         <i class="nav-icon fas fa-video"></i>
@@ -358,6 +372,13 @@
                     <a href="{{dos_lesson_attendance_reports}}" class="nav-link {% if dos_lesson_attendance_reports == request.path %} active {% endif %}">
                         <i class="nav-icon fas fa-qrcode"></i>
                         <p>Teacher Lesson Reports</p>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    {% url 'dos_reception_attendance' as dos_reception_attendance %}
+                    <a href="{{dos_reception_attendance}}" class="nav-link {% if dos_reception_attendance == request.path %} active {% endif %}">
+                        <i class="nav-icon fas fa-door-open"></i>
+                        <p>Staff Reception Logs</p>
                     </a>
                 </li>
                 <li class="nav-item">

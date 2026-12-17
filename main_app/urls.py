@@ -33,6 +33,7 @@ urlpatterns = [
     path("logout_user/", views.logout_user, name='user_logout'),
     path("attendance/checkin/", views.public_attendance_checkin, name='public_attendance_checkin'),
     path("attendance/checkin/<str:code>/", views.public_attendance_checkin, name='public_attendance_checkin_code'),
+    path("reception/attendance/", views.reception_attendance_kiosk, name='reception_attendance_kiosk'),
     path("notifications/", views.notification_center, name='notification_center'),
     path("notifications/respond/", views.notification_quick_respond, name='notification_quick_respond'),
     path("admin/home/", hod_views.admin_home, name='admin_home'),
@@ -95,6 +96,8 @@ urlpatterns = [
     path("staff/lesson-reports/<int:lesson_id>/acknowledge/",
          hod_views.admin_acknowledge_lesson_report,
          name='admin_acknowledge_lesson_report'),
+    path("staff/reception-logs/", hod_views.admin_reception_attendance,
+         name='admin_reception_attendance'),
     path("users/roles/", hod_views.manage_user_roles, name='manage_user_roles'),
     path("staff/print/", hod_views.print_staff_list, name='print_staff_list'),
     path("student/manage/", hod_views.manage_student, name='manage_student'),
@@ -230,6 +233,8 @@ urlpatterns = [
          name='dos_lesson_attendance_reports'),
     path('dos/lesson-reports/<int:lesson_id>/forward/', dos_views.dos_forward_lesson_report_to_admin,
          name='dos_forward_lesson_report_to_admin'),
+    path('dos/reception-logs/', dos_views.dos_reception_attendance,
+         name='dos_reception_attendance'),
     path('dos/profile/', dos_views.dos_view_profile, name='dos_view_profile'),
 
     # Bursar / Accountant

@@ -28,14 +28,17 @@ from .models import (
     LessonAttendanceSession,
     NotificationStaff,
     NotificationStudent,
+    ReceptionAttendanceLog,
     Session,
     Staff,
     Student,
     StudentMessage,
     StudentWelfareRecord,
     Subject,
+    TeacherAttendance,
     TeacherPerformanceFeedback,
 )
+from .ai_attendance import TEACHER_LATE_CUTOFF, analyze_teacher_attendance
 from .notifications import get_user_notifications
 from .attendance_audit import dataset_from_request_body, evaluate_attendance_dataset
 from django.utils.dateparse import parse_date
@@ -215,6 +218,191 @@ def public_attendance_checkin(request, code=""):
         "error_message": error_message,
     }
     return render(request, "main_app/public_attendance_checkin.html", context)
+
+
+RECEPTION_ELIGIBLE_ROLES = ("2", "6", "4", "5")
+
+
+def reception_attendance_kiosk(request):
+    """
+    Digital Reception Attendance Desk replacing the physical paper sign-in/out book.
+    - Teaching Staff ('2', '6'): check-in & check-out sent to BOTH Admin and DOS (+ synced to TeacherAttendance).
+    - DOS ('4') & Bursar ('5'): check-in & check-out sent to Admin ONLY.
+    """
+    today = timezone.localdate()
+    is_admin_desk = bool(
+        request.user.is_authenticated and str(getattr(request.user, "user_type", "")) == "1"
+    )
+    eligible_users = list(
+        CustomUser.objects.filter(user_type__in=RECEPTION_ELIGIBLE_ROLES).order_by(
+            "first_name", "last_name", "third_name"
+        )
+    )
+
+    feedback_success = None
+    feedback_error = None
+
+    if request.method == "POST":
+        action = (request.POST.get("action") or "check_in").strip().lower()
+        notes = (request.POST.get("notes") or "").strip()[:255]
+        mode = (request.POST.get("mode") or "self").strip().lower()
+        target_user = None
+
+        if mode == "desk" and is_admin_desk:
+            user_id = request.POST.get("user_id")
+            target_user = CustomUser.objects.filter(
+                id=user_id, user_type__in=RECEPTION_ELIGIBLE_ROLES
+            ).first()
+            if not target_user:
+                feedback_error = "Please select a valid Staff, DOS, or Bursar account."
+        else:
+            email = (request.POST.get("email") or "").strip().lower()
+            user_id = (request.POST.get("user_id") or "").strip()
+            password = request.POST.get("password") or ""
+
+            if not email and user_id.isdigit():
+                picked = CustomUser.objects.filter(
+                    id=int(user_id), user_type__in=RECEPTION_ELIGIBLE_ROLES
+                ).first()
+                if picked:
+                    email = picked.email.lower()
+
+            if not email or not password:
+                feedback_error = "Please select your name (or enter email) and enter your password to sign in/out."
+            else:
+                auth_user = authenticate(request, username=email, password=password)
+                if auth_user is None:
+                    feedback_error = "Invalid email or password. Please verify your credentials."
+                elif str(getattr(auth_user, "user_type", "")) not in RECEPTION_ELIGIBLE_ROLES:
+                    feedback_error = "The reception register is for Teaching Staff, DOS, and Bursar only."
+                else:
+                    target_user = auth_user
+
+        if not feedback_error and target_user:
+            role_code = str(target_user.user_type)
+            now_local = timezone.localtime(timezone.now())
+            current_time = now_local.time().replace(microsecond=0)
+            is_teaching_staff = role_code in ("2", "6")
+            sent_to_dos = is_teaching_staff  # Teaching Staff -> Admin & DOS; DOS & Bursar -> Admin ONLY
+
+            log, created = ReceptionAttendanceLog.objects.get_or_create(
+                user=target_user,
+                date=today,
+                defaults={
+                    "role_snapshot": role_code,
+                    "sent_to_admin": True,
+                    "sent_to_dos": sent_to_dos,
+                    "recorded_by": request.user if is_admin_desk else target_user,
+                },
+            )
+
+            if action == "check_in":
+                if log.check_in_time:
+                    feedback_error = (
+                        f"{target_user.get_full_name()} already checked in today at "
+                        f"{log.check_in_time.strftime('%H:%M')}."
+                    )
+                else:
+                    status = "LATE" if current_time > TEACHER_LATE_CUTOFF else "ON_TIME"
+                    log.role_snapshot = role_code
+                    log.check_in_time = current_time
+                    log.status = status
+                    if notes:
+                        log.notes = notes
+                    log.sent_to_admin = True
+                    log.sent_to_dos = sent_to_dos
+                    log.recorded_by = request.user if is_admin_desk else target_user
+                    log.save()
+
+                    if is_teaching_staff:
+                        staff_obj = Staff.objects.filter(admin=target_user).first()
+                        if staff_obj:
+                            TeacherAttendance.objects.update_or_create(
+                                staff=staff_obj,
+                                date=today,
+                                defaults={
+                                    "status": "LATE" if status == "LATE" else "PRESENT",
+                                    "check_in_time": current_time,
+                                    "source": "SELF_CHECKIN",
+                                    "notes": notes or "Checked in at Reception Desk",
+                                },
+                            )
+                            analyze_teacher_attendance(
+                                staff_obj, reference_date=today, create_alerts=True
+                            )
+
+                    routed_to = "Admin & DOS" if sent_to_dos else "Admin"
+                    feedback_success = (
+                        f"Check-In recorded for {target_user.get_full_name()} "
+                        f"({target_user.get_user_type_display()}) at {current_time.strftime('%H:%M')} "
+                        f"[{log.get_status_display()}]. Report sent to {routed_to}."
+                    )
+
+            elif action == "check_out":
+                if not log.check_in_time:
+                    feedback_error = (
+                        f"{target_user.get_full_name()} has not checked in yet today. "
+                        f"Please Check In first before Checking Out."
+                    )
+                elif log.check_out_time:
+                    feedback_error = (
+                        f"{target_user.get_full_name()} already checked out today at "
+                        f"{log.check_out_time.strftime('%H:%M')}."
+                    )
+                else:
+                    log.check_out_time = current_time
+                    if notes:
+                        log.notes = f"{log.notes} | Out: {notes}".strip(" |")
+                    log.sent_to_admin = True
+                    log.sent_to_dos = sent_to_dos
+                    log.save(
+                        update_fields=[
+                            "check_out_time",
+                            "notes",
+                            "sent_to_admin",
+                            "sent_to_dos",
+                            "updated_at",
+                        ]
+                    )
+
+                    if is_teaching_staff:
+                        staff_obj = Staff.objects.filter(admin=target_user).first()
+                        if staff_obj:
+                            TeacherAttendance.objects.filter(
+                                staff=staff_obj, date=today
+                            ).update(check_out_time=current_time)
+
+                    routed_to = "Admin & DOS" if sent_to_dos else "Admin"
+                    feedback_success = (
+                        f"Check-Out recorded for {target_user.get_full_name()} "
+                        f"({target_user.get_user_type_display()}) at {current_time.strftime('%H:%M')} "
+                        f"(Duration: {log.duration_display}). Report sent to {routed_to}."
+                    )
+            else:
+                feedback_error = "Invalid reception action."
+
+    today_logs = list(
+        ReceptionAttendanceLog.objects.filter(date=today).select_related("user")
+    )
+    checked_in_count = sum(1 for l in today_logs if l.check_in_time)
+    checked_out_count = sum(1 for l in today_logs if l.check_out_time)
+    on_campus_count = max(0, checked_in_count - checked_out_count)
+    late_count = sum(1 for l in today_logs if l.status == "LATE")
+
+    context = {
+        "today": today,
+        "eligible_users": eligible_users,
+        "today_logs": today_logs,
+        "is_admin_desk": is_admin_desk,
+        "checked_in_count": checked_in_count,
+        "checked_out_count": checked_out_count,
+        "on_campus_count": on_campus_count,
+        "late_count": late_count,
+        "late_cutoff": TEACHER_LATE_CUTOFF.strftime("%H:%M"),
+        "feedback_success": feedback_success,
+        "feedback_error": feedback_error,
+    }
+    return render(request, "main_app/reception_attendance_kiosk.html", context)
 
 
 @login_required
