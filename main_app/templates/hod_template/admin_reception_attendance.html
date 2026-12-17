@@ -63,7 +63,9 @@
 
     <!-- Official Printable Reception Register -->
     <div class="card p-4 mb-4">
-      {% include "main_app/document_header.html" with doc_title="Reception Staff, DOS & Bursar Attendance Register" doc_subtitle="Date: "|add:selected_date|date:"F d, Y" %}
+      {% with formatted_date=selected_date|date:"F d, Y" %}
+      {% include "main_app/document_header.html" with doc_title="Reception Staff, DOS & Bursar Attendance Register" doc_subtitle="Date: "|add:formatted_date %}
+      {% endwith %}
 
       <div class="row mb-3">
         <div class="col-md-3 col-6 mb-2">

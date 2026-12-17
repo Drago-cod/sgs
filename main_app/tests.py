@@ -977,6 +977,91 @@ class SixUserRolesTests(TestCase):
         self.assertTrue(lesson.admin_acknowledged)
         self.assertEqual(lesson.admin_notes, "Well done, noted.")
 
+    def test_reception_kiosk_checkin_checkout_routing_for_staff_dos_and_bursar(self):
+        from .models import ReceptionAttendanceLog
+
+        kiosk_url = reverse("reception_attendance_kiosk")
+
+        # 1. Reception kiosk is accessible directly at the desk without logging in
+        self.client.logout()
+        kiosk_page = self.client.get(kiosk_url)
+        self.assertEqual(kiosk_page.status_code, 200)
+        self.assertContains(kiosk_page, "DIGITAL RECEPTION REGISTER")
+
+        # 2. Teaching Staff checks in & checks out -> sent to BOTH Admin and DOS + synced to TeacherAttendance
+        staff_in = self.client.post(
+            kiosk_url,
+            {
+                "user_id": self.subject_teacher_user.id,
+                "password": "password123",
+                "action": "check_in",
+                "notes": "Morning assembly duty",
+            },
+        )
+        self.assertEqual(staff_in.status_code, 200)
+        self.assertContains(staff_in, "Report sent to Admin &amp; DOS")
+
+        staff_out = self.client.post(
+            kiosk_url,
+            {
+                "user_id": self.subject_teacher_user.id,
+                "password": "password123",
+                "action": "check_out",
+            },
+        )
+        self.assertEqual(staff_out.status_code, 200)
+        self.assertContains(staff_out, "Check-Out recorded")
+
+        staff_log = ReceptionAttendanceLog.objects.get(user=self.subject_teacher_user)
+        self.assertTrue(staff_log.sent_to_admin)
+        self.assertTrue(staff_log.sent_to_dos)
+        self.assertIsNotNone(staff_log.check_in_time)
+        self.assertIsNotNone(staff_log.check_out_time)
+        self.assertTrue(
+            TeacherAttendance.objects.filter(
+                staff=self.subject_teacher, date=staff_log.date, check_out_time__isnull=False
+            ).exists()
+        )
+
+        # 3. DOS & Bursar check in & check out -> sent to Admin ONLY (NOT DOS!)
+        for exec_user in (self.dos, self.bursar):
+            resp_in = self.client.post(
+                kiosk_url,
+                {"user_id": exec_user.id, "password": "password123", "action": "check_in"},
+            )
+            self.assertEqual(resp_in.status_code, 200)
+            self.assertContains(resp_in, "Report sent to Admin.")
+
+            resp_out = self.client.post(
+                kiosk_url,
+                {"user_id": exec_user.id, "password": "password123", "action": "check_out"},
+            )
+            self.assertEqual(resp_out.status_code, 200)
+            log = ReceptionAttendanceLog.objects.get(user=exec_user)
+            self.assertTrue(log.sent_to_admin)
+            self.assertFalse(log.sent_to_dos)
+            self.assertIsNotNone(log.check_in_time)
+            self.assertIsNotNone(log.check_out_time)
+
+        # 4. Admin sees ALL 3 (Teaching Staff, DOS, and Bursar)
+        self.client.force_login(self.principal)
+        admin_logs = self.client.get(reverse("admin_reception_attendance"))
+        self.assertEqual(admin_logs.status_code, 200)
+        self.assertContains(admin_logs, self.subject_teacher_user.get_full_name())
+        self.assertContains(admin_logs, self.dos.get_full_name())
+        self.assertContains(admin_logs, self.bursar.get_full_name())
+
+        # 5. DOS sees ONLY Teaching Staff reception logs (NOT DOS or Bursar!)
+        self.client.force_login(self.dos)
+        dos_logs = self.client.get(reverse("dos_reception_attendance"))
+        self.assertEqual(dos_logs.status_code, 200)
+        self.assertContains(dos_logs, self.subject_teacher_user.get_full_name())
+        self.assertNotContains(dos_logs, self.bursar.get_full_name())
+        dos_log_users = [r.user_id for r in dos_logs.context["logs"]]
+        self.assertIn(self.subject_teacher_user.id, dos_log_users)
+        self.assertNotIn(self.dos.id, dos_log_users)
+        self.assertNotIn(self.bursar.id, dos_log_users)
+
     def test_notification_center_and_quick_responses_across_roles(self):
         # Student sends feedback and a message to Class Teacher
         fb = FeedbackStudent.objects.create(
