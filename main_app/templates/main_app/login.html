@@ -1,6 +1,7 @@
 {% load static %}
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="utf-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
@@ -13,7 +14,7 @@
                 if (saved === "dark" || saved === "light") {
                     document.documentElement.setAttribute("data-theme", saved);
                 }
-            } catch (e) {}
+            } catch (e) { }
         })();
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -37,7 +38,83 @@
             --sgs-danger: #EF4444;
         }
 
-        * { box-sizing: border-box; }
+        * {
+            box-sizing: border-box;
+        }
+
+        @keyframes loginFadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px) scale(0.985);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        @keyframes loginAuroraDrift {
+            0% {
+                transform: translate3d(-4%, -3%, 0) rotate(0deg) scale(1);
+            }
+
+            35% {
+                transform: translate3d(4%, 3%, 0) rotate(5deg) scale(1.07);
+            }
+
+            70% {
+                transform: translate3d(-2%, 5%, 0) rotate(-4deg) scale(1.03);
+            }
+
+            100% {
+                transform: translate3d(-4%, -3%, 0) rotate(0deg) scale(1);
+            }
+        }
+
+        @keyframes loginOrbFloatA {
+
+            0%,
+            100% {
+                transform: translate(0, 0) scale(1);
+            }
+
+            50% {
+                transform: translate(34px, 24px) scale(1.08);
+            }
+        }
+
+        @keyframes loginOrbFloatB {
+
+            0%,
+            100% {
+                transform: translate(0, 0) scale(1);
+            }
+
+            50% {
+                transform: translate(-30px, -22px) scale(1.1);
+            }
+        }
+
+        @keyframes loginWaveFlow {
+            0% {
+                transform: translateX(0);
+            }
+
+            100% {
+                transform: translateX(-50%);
+            }
+        }
+
+        @keyframes brandPanelSheen {
+            0% {
+                transform: translateX(-140%) skewX(-18deg);
+            }
+
+            100% {
+                transform: translateX(260%) skewX(-18deg);
+            }
+        }
 
         body.login-page {
             margin: 0;
@@ -49,19 +126,110 @@
             align-items: center;
             justify-content: center;
             padding: 24px 16px;
+            position: relative;
+            overflow-x: hidden;
             -webkit-font-smoothing: antialiased;
+        }
+
+        /* Animated Background Layer: Aurora + Interactive Constellation Canvas + Floating Orbs + Waves */
+        .login-bg-stage {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 0;
+        }
+
+        #loginBgCanvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .login-aurora {
+            position: absolute;
+            inset: -20%;
+            background:
+                radial-gradient(42% 38% at 16% 20%, rgba(20, 184, 166, 0.22), transparent 68%),
+                radial-gradient(38% 36% at 84% 18%, rgba(56, 189, 248, 0.16), transparent 70%),
+                radial-gradient(46% 42% at 75% 84%, rgba(29, 53, 87, 0.18), transparent 72%),
+                radial-gradient(36% 36% at 22% 84%, rgba(20, 184, 166, 0.16), transparent 70%);
+            animation: loginAuroraDrift 22s ease-in-out infinite;
+        }
+
+        html[data-theme="dark"] .login-aurora {
+            background:
+                radial-gradient(44% 40% at 15% 18%, rgba(20, 184, 166, 0.26), transparent 68%),
+                radial-gradient(40% 38% at 85% 22%, rgba(56, 189, 248, 0.20), transparent 70%),
+                radial-gradient(48% 42% at 72% 86%, rgba(14, 165, 233, 0.16), transparent 72%),
+                radial-gradient(36% 36% at 20% 82%, rgba(45, 212, 191, 0.16), transparent 70%);
+        }
+
+        .login-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.45;
+        }
+
+        .login-orb-1 {
+            width: 460px;
+            height: 460px;
+            top: -130px;
+            left: -110px;
+            background: radial-gradient(circle, rgba(20, 184, 166, 0.42), transparent 70%);
+            animation: loginOrbFloatA 18s ease-in-out infinite;
+        }
+
+        .login-orb-2 {
+            width: 520px;
+            height: 520px;
+            bottom: -170px;
+            right: -130px;
+            background: radial-gradient(circle, rgba(56, 189, 248, 0.30), transparent 70%);
+            animation: loginOrbFloatB 22s ease-in-out infinite;
+        }
+
+        .login-wave-wrap {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: -6px;
+            height: 125px;
+            opacity: 0.28;
+            overflow: hidden;
+        }
+
+        .login-wave-track {
+            display: flex;
+            width: 200%;
+            height: 100%;
+            animation: loginWaveFlow 28s linear infinite;
+        }
+
+        .login-wave-track svg {
+            width: 50%;
+            height: 100%;
+            flex-shrink: 0;
         }
 
         .auth-shell {
             width: 100%;
             max-width: 960px;
-            background: var(--sgs-surface);
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
             border: 1px solid var(--sgs-border);
             border-radius: 20px;
-            box-shadow: 0 20px 50px rgba(20, 36, 58, 0.08), 0 4px 14px rgba(20, 36, 58, 0.04);
+            box-shadow: 0 24px 60px rgba(20, 36, 58, 0.14), 0 4px 16px rgba(20, 36, 58, 0.06);
             display: grid;
             grid-template-columns: 1.05fr 1fr;
             overflow: hidden;
+            position: relative;
+            z-index: 2;
+            animation: loginFadeUp 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
 
         /* Left Brand Panel */
@@ -73,6 +241,19 @@
             flex-direction: column;
             justify-content: space-between;
             position: relative;
+            overflow: hidden;
+        }
+
+        .auth-brand-panel::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 42%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
+            animation: brandPanelSheen 9.5s ease-in-out infinite;
+            pointer-events: none;
         }
 
         .auth-brand-panel::before {
@@ -266,7 +447,7 @@
             box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.16);
         }
 
-        .input-group-custom input:focus ~ .input-icon {
+        .input-group-custom input:focus~.input-icon {
             color: var(--sgs-teal-dark);
         }
 
@@ -407,11 +588,16 @@
         }
 
         html[data-theme="dark"] .auth-shell {
-            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+            background: rgba(17, 27, 46, 0.88);
+            box-shadow: 0 26px 68px rgba(0, 0, 0, 0.55), 0 0 32px rgba(20, 184, 166, 0.10);
+        }
+
+        html[data-theme="dark"] .auth-form-panel {
+            background: rgba(17, 27, 46, 0.72);
         }
 
         html[data-theme="dark"] .auth-brand-panel {
-            background: linear-gradient(155deg, #091220 0%, #14243A 100%);
+            background: linear-gradient(155deg, rgba(9, 18, 32, 0.94) 0%, rgba(20, 36, 58, 0.92) 100%);
         }
 
         html[data-theme="dark"] .input-group-custom input {
@@ -452,21 +638,58 @@
                 grid-template-columns: 1fr;
                 max-width: 440px;
             }
+
             .auth-brand-panel {
                 display: none;
             }
+
             .mobile-brand {
                 display: flex;
             }
+
             .auth-form-panel {
                 padding: 36px 28px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+
+            *,
+            *::before,
+            *::after {
+                animation: none !important;
+                transition: none !important;
             }
         }
     </style>
 </head>
 
 <body class="hold-transition login-page">
-    <button type="button" id="authThemeToggle" class="auth-theme-toggle" title="Toggle Dark / Light Theme" aria-label="Toggle Dark / Light Theme">
+    <!-- Animated Executive Background -->
+    <div class="login-bg-stage" aria-hidden="true">
+        <div class="login-aurora"></div>
+        <canvas id="loginBgCanvas"></canvas>
+        <div class="login-orb login-orb-1"></div>
+        <div class="login-orb login-orb-2"></div>
+        <div class="login-wave-wrap">
+            <div class="login-wave-track">
+                <svg viewBox="0 0 1440 125" preserveAspectRatio="none">
+                    <path fill="rgba(20, 184, 166, 0.34)"
+                        d="M0,64 C240,120 480,12 720,64 C960,118 1200,12 1440,64 L1440,125 L0,125 Z"></path>
+                    <path fill="rgba(56, 189, 248, 0.22)"
+                        d="M0,88 C300,34 600,118 900,68 C1140,28 1320,94 1440,80 L1440,125 L0,125 Z"></path>
+                </svg>
+                <svg viewBox="0 0 1440 125" preserveAspectRatio="none">
+                    <path fill="rgba(20, 184, 166, 0.34)"
+                        d="M0,64 C240,120 480,12 720,64 C960,118 1200,12 1440,64 L1440,125 L0,125 Z"></path>
+                    <path fill="rgba(56, 189, 248, 0.22)"
+                        d="M0,88 C300,34 600,118 900,68 C1140,28 1320,94 1440,80 L1440,125 L0,125 Z"></path>
+                </svg>
+            </div>
+        </div>
+    </div>
+    <button type="button" id="authThemeToggle" class="auth-theme-toggle" title="Toggle Dark / Light Theme"
+        aria-label="Toggle Dark / Light Theme">
         <i class="fas fa-moon" id="authThemeIcon"></i>
     </button>
     <div class="auth-shell">
@@ -512,7 +735,9 @@
             <div class="mobile-brand">
                 <img src="{% static 'img/logo.jpeg' %}" alt="School Logo" />
                 <div>
-                    <div style="font-size:0.7rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#0D9488;">JASS Portal</div>
+                    <div
+                        style="font-size:0.7rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#0D9488;">
+                        JASS Portal</div>
                     <div style="font-size:0.92rem;font-weight:700;color:#14243A;">Juba Adventist Secondary School</div>
                 </div>
             </div>
@@ -525,11 +750,11 @@
             {% if messages %}
             <div>
                 {% for message in messages %}
-                    {% if message.tags == 'error' %}
-                    <div class="alert alert-danger">
-                        <i class="fas fa-exclamation-circle mr-2"></i>{{ message }}
-                    </div>
-                    {% endif %}
+                {% if message.tags == 'error' %}
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-circle mr-2"></i>{{ message }}
+                </div>
+                {% endif %}
                 {% endfor %}
             </div>
             {% endif %}
@@ -540,7 +765,8 @@
                 <div class="field-group">
                     <label class="field-label" for="loginEmail">Email Address</label>
                     <div class="input-group-custom">
-                        <input required id="loginEmail" type="email" name="email" placeholder="name@school.edu" autocomplete="email" />
+                        <input required id="loginEmail" type="email" name="email" placeholder="name@school.edu"
+                            autocomplete="email" />
                         <span class="input-icon"><i class="far fa-envelope"></i></span>
                     </div>
                 </div>
@@ -548,7 +774,9 @@
                 <div class="field-group">
                     <label class="field-label" for="loginPassword">Password</label>
                     <div class="input-group-custom">
-                        <input required id="loginPassword" type="password" name="password" placeholder="Enter your password" autocomplete="current-password" style="padding-right: 44px;" />
+                        <input required id="loginPassword" type="password" name="password"
+                            placeholder="Enter your password" autocomplete="current-password"
+                            style="padding-right: 44px;" />
                         <span class="input-icon"><i class="fas fa-lock"></i></span>
                         <button type="button" id="togglePasswordBtn" class="toggle-pwd-btn" aria-label="Show password">
                             <i class="far fa-eye"></i>
@@ -572,7 +800,7 @@
 
             <div style="margin-top: 14px; text-align: center;">
                 <a href="{% url 'reception_attendance_kiosk' %}"
-                   style="display: inline-flex; align-items: center; gap: 7px; font-size: 0.82rem; font-weight: 600; color: var(--sgs-teal-dark); text-decoration: none; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--sgs-border-strong);">
+                    style="display: inline-flex; align-items: center; gap: 7px; font-size: 0.82rem; font-weight: 600; color: var(--sgs-teal-dark); text-decoration: none; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--sgs-border-strong);">
                     <i class="fas fa-door-open"></i>
                     <span>Reception Staff Check-In / Check-Out Desk</span>
                 </a>
@@ -603,7 +831,7 @@
             var themeIcon = document.getElementById("authThemeIcon");
             function syncLoginTheme(theme) {
                 document.documentElement.setAttribute("data-theme", theme);
-                try { localStorage.setItem("sgs-theme", theme); } catch (e) {}
+                try { localStorage.setItem("sgs-theme", theme); } catch (e) { }
                 if (themeIcon) {
                     themeIcon.className = theme === "dark" ? "fas fa-sun" : "fas fa-moon";
                 }
@@ -621,7 +849,115 @@
                     syncLoginTheme(next);
                 });
             }
+
+            // Interactive HTML5 Canvas Particle Constellation Background
+            (function initLoginBgCanvas() {
+                var canvas = document.getElementById("loginBgCanvas");
+                if (!canvas || !canvas.getContext) return;
+                if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+                var ctx = canvas.getContext("2d");
+                var width = 0, height = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+                var particles = [];
+                var mouse = { x: -9999, y: -9999, active: false };
+
+                function resize() {
+                    width = window.innerWidth;
+                    height = window.innerHeight;
+                    canvas.width = Math.floor(width * dpr);
+                    canvas.height = Math.floor(height * dpr);
+                    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                    var count = Math.max(30, Math.min(72, Math.floor((width * height) / 22000)));
+                    if (particles.length !== count) {
+                        particles = [];
+                        for (var i = 0; i < count; i++) {
+                            particles.push({
+                                x: Math.random() * width,
+                                y: Math.random() * height,
+                                vx: (Math.random() - 0.5) * 0.55,
+                                vy: (Math.random() - 0.5) * 0.55,
+                                r: 1.7 + Math.random() * 2.5,
+                                isTeal: i % 3 !== 0
+                            });
+                        }
+                    }
+                }
+
+                window.addEventListener("resize", resize);
+                window.addEventListener("mousemove", function (e) {
+                    mouse.x = e.clientX;
+                    mouse.y = e.clientY;
+                    mouse.active = true;
+                });
+                window.addEventListener("mouseleave", function () {
+                    mouse.active = false;
+                });
+
+                resize();
+
+                function tick() {
+                    ctx.clearRect(0, 0, width, height);
+                    var isDark = document.documentElement.getAttribute("data-theme") === "dark";
+                    var colorA = isDark ? "45, 212, 191" : "20, 184, 166";
+                    var colorB = isDark ? "56, 189, 248" : "29, 53, 87";
+                    var maxDist = 155;
+
+                    for (var i = 0; i < particles.length; i++) {
+                        var p = particles[i];
+                        p.x += p.vx;
+                        p.y += p.vy;
+
+                        if (p.x < -10) p.x = width + 10;
+                        if (p.x > width + 10) p.x = -10;
+                        if (p.y < -10) p.y = height + 10;
+                        if (p.y > height + 10) p.y = -10;
+
+                        if (mouse.active) {
+                            var dxm = mouse.x - p.x;
+                            var dym = mouse.y - p.y;
+                            var dm = Math.sqrt(dxm * dxm + dym * dym);
+                            if (dm > 18 && dm < 175) {
+                                p.x += (dxm / dm) * 0.3;
+                                p.y += (dym / dm) * 0.3;
+                                ctx.beginPath();
+                                ctx.moveTo(p.x, p.y);
+                                ctx.lineTo(mouse.x, mouse.y);
+                                ctx.strokeStyle = "rgba(" + colorA + ", " + ((1 - dm / 175) * (isDark ? 0.38 : 0.24)).toFixed(3) + ")";
+                                ctx.lineWidth = 1;
+                                ctx.stroke();
+                            }
+                        }
+
+                        for (var j = i + 1; j < particles.length; j++) {
+                            var q = particles[j];
+                            var dx = p.x - q.x;
+                            var dy = p.y - q.y;
+                            var d = Math.sqrt(dx * dx + dy * dy);
+                            if (d < maxDist) {
+                                var alpha = (1 - d / maxDist) * (isDark ? 0.28 : 0.16);
+                                ctx.beginPath();
+                                ctx.moveTo(p.x, p.y);
+                                ctx.lineTo(q.x, q.y);
+                                ctx.strokeStyle = "rgba(" + (p.isTeal ? colorA : colorB) + ", " + alpha.toFixed(3) + ")";
+                                ctx.lineWidth = 1;
+                                ctx.stroke();
+                            }
+                        }
+
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                        ctx.fillStyle = "rgba(" + (p.isTeal ? colorA : colorB) + ", " + (isDark ? 0.65 : 0.44) + ")";
+                        ctx.fill();
+                    }
+
+                    requestAnimationFrame(tick);
+                }
+
+                requestAnimationFrame(tick);
+            })();
         })();
     </script>
 </body>
+
 </html>
