@@ -38,7 +38,6 @@ from .models import (
     TeacherPerformanceFeedback,
     TimetableEntry,
     VirtualClassroom,
-    OnlineAssessment,
 )
 
 

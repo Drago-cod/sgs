@@ -255,8 +255,8 @@
 <script>
 (function () {
   var csrfToken = "{{ csrf_token }}";
-  var isHost = {{ is_host|yesno:"true,false" }};
-  var allowStudentWb = {{ classroom.allow_student_whiteboard|yesno:"true,false" }};
+  var isHost = "{{ is_host|yesno:'true,false' }}" === "true";
+  var allowStudentWb = "{{ classroom.allow_student_whiteboard|yesno:'true,false' }}" === "true";
   var roomCode = "{{ classroom.room_code|escapejs }}";
   var displayName = "{{ display_name|escapejs }}";
   var userEmail = "{{ request.user.email|escapejs }}";
@@ -273,7 +273,7 @@
         height: 540,
         userInfo: { displayName: displayName, email: userEmail },
         configOverwrite: {
-          startWithAudioMuted: {{ classroom.mute_on_entry|yesno:"true,false" }},
+          startWithAudioMuted: "{{ classroom.mute_on_entry|yesno:'true,false' }}" === "true",
           startWithVideoMuted: false,
           prejoinPageEnabled: false,
           disableDeepLinking: true,

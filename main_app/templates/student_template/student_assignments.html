@@ -20,7 +20,7 @@
 
         {% for row in rows %}
         {% with item=row.assignment sub=row.submission %}
-        <div class="card mb-3" style="border-left: 5px solid {% if row.state == 'GRADED' %}#28a745{% elif row.state == 'TURNED_IN' %}#17a2b8{% elif row.state == 'LATE' or row.state == 'RETURNED' %}#fd7e14{% elif row.state == 'MISSING' %}#dc3545{% else %}#1e3a5f{% endif %};">
+        <div class="card mb-3 {% if row.state == 'GRADED' %}sgs-accent-left-success{% elif row.state == 'TURNED_IN' %}sgs-accent-left-info{% elif row.state == 'LATE' or row.state == 'RETURNED' %}sgs-accent-left-warning{% elif row.state == 'MISSING' %}sgs-accent-left-danger{% else %}sgs-accent-left-navy{% endif %}">
             <div class="card-body">
                 <div class="d-flex flex-wrap justify-content-between align-items-start mb-2">
                     <div>

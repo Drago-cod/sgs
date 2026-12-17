@@ -259,13 +259,15 @@
 {% endblock content %}
 
 {% block custom_js %}
+{{ subject_list|json_script:"hod-subject-list-data" }}
+{{ attendance_list|json_script:"hod-attendance-list-data" }}
 <script>
     $(document).ready(function(){
       var donutData = {
           labels: ['Students', 'Staff'],
           datasets: [
             {
-              data: [{{total_students}}, {{total_staff}}],
+              data: [Number("{{ total_students|default:0 }}"), Number("{{ total_staff|default:0 }}")],
               backgroundColor: ['#14243A', '#14B8A6'],
               hoverBackgroundColor: ['#1D3557', '#0D9488'],
               borderWidth: 3,
@@ -295,8 +297,8 @@
         options: pieOptions
       });
 
-      var subject_list = {{ subject_list|safe|escape }};
-      var attendance_list = {{ attendance_list }};
+      var subject_list = JSON.parse(document.getElementById('hod-subject-list-data').textContent || '[]');
+      var attendance_list = JSON.parse(document.getElementById('hod-attendance-list-data').textContent || '[]');
 
       var barChartData = {
         labels: subject_list,

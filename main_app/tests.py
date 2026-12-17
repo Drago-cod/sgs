@@ -32,7 +32,6 @@ from .models import (
     Staff,
     Student,
     StudentMessage,
-    StudentResult,
     StudentWelfareRecord,
     Subject,
     TeacherAttendance,

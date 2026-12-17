@@ -10,12 +10,10 @@ Provides:
 - Integrated SGS notification dispatching & storage utilization reporting
 """
 
-import json
 import os
 import re
-from datetime import timedelta
 
-from django.db.models import Avg, Count, Q, Sum
+from django.db.models import Avg, Q, Sum
 from django.utils import timezone
 
 from .models import (
@@ -26,8 +24,6 @@ from .models import (
     AssignmentSubmission,
     Attendance,
     AttendanceReport,
-    Course,
-    Examination,
     LearningMaterial,
     LearningTopic,
     LectureRecording,
@@ -36,16 +32,12 @@ from .models import (
     NotificationStudent,
     OnlineAssessment,
     ParentGuardian,
-    QuestionBankItem,
     Session,
     Staff,
     Student,
     StudentResult,
     Subject,
-    SubjectAnnouncement,
-    TimetableEntry,
     VirtualAttendanceRecord,
-    VirtualClassroom,
 )
 
 ALLOWED_MATERIAL_EXTENSIONS = {

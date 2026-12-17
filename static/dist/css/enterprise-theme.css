@@ -2220,3 +2220,10 @@ html[data-theme="dark"] .main-footer a {
 html[data-theme="dark"] ::-webkit-scrollbar-thumb {
   background: #2C3F5E;
 }
+
+/* ---------- Utility Left-Accent Borders ---------- */
+.sgs-accent-left-success { border-left: 5px solid #28a745 !important; }
+.sgs-accent-left-info    { border-left: 5px solid #17a2b8 !important; }
+.sgs-accent-left-warning { border-left: 5px solid #fd7e14 !important; }
+.sgs-accent-left-danger  { border-left: 5px solid #dc3545 !important; }
+.sgs-accent-left-navy    { border-left: 5px solid #1e3a5f !important; }

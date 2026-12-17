@@ -95,17 +95,23 @@
 {% endblock content %}
 
 {% block custom_js %}
+<script type="application/json" id="elearningChartLabels">{{ chart_labels|safe }}</script>
+<script type="application/json" id="elearningChartAttendance">{{ chart_attendance|safe }}</script>
+<script type="application/json" id="elearningChartQuizAvg">{{ chart_quiz_avg|safe }}</script>
 <script>
 $(function () {
   var canvas = document.getElementById("analyticsChart");
   if (!canvas || !window.Chart) return;
+  var chartLabels = JSON.parse(document.getElementById("elearningChartLabels").textContent || "[]");
+  var chartAttendance = JSON.parse(document.getElementById("elearningChartAttendance").textContent || "[]");
+  var chartQuizAvg = JSON.parse(document.getElementById("elearningChartQuizAvg").textContent || "[]");
   new Chart(canvas.getContext("2d"), {
     type: "bar",
     data: {
-      labels: {{ chart_labels|safe }},
+      labels: chartLabels,
       datasets: [
-        { label: "Attendance %", backgroundColor: "#14B8A6", data: {{ chart_attendance|safe }}, maxBarThickness: 28 },
-        { label: "Quiz Average %", backgroundColor: "#14243A", data: {{ chart_quiz_avg|safe }}, maxBarThickness: 28 }
+        { label: "Attendance %", backgroundColor: "#14B8A6", data: chartAttendance, maxBarThickness: 28 },
+        { label: "Quiz Average %", backgroundColor: "#14243A", data: chartQuizAvg, maxBarThickness: 28 }
       ]
     },
     options: {

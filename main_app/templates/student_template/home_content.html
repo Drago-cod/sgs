@@ -191,11 +191,14 @@
 {% endblock content %}
 
 {% block custom_js %}
+{{ data_name|json_script:"student-subjects-data" }}
+{{ data_present|json_script:"student-present-data" }}
+{{ data_absent|json_script:"student-absent-data" }}
 <script>
 $(document).ready(function(){
-    var subjects = {{data_name|safe}};
-    var data_present = {{data_present}};
-    var data_absent = {{data_absent}};
+    var subjects = JSON.parse(document.getElementById('student-subjects-data').textContent || '[]');
+    var data_present = JSON.parse(document.getElementById('student-present-data').textContent || '[]');
+    var data_absent = JSON.parse(document.getElementById('student-absent-data').textContent || '[]');
 
     var attendanceDataCanvas = $('#attendanceData').get(0).getContext('2d');
     new Chart(attendanceDataCanvas, {
@@ -204,7 +207,7 @@ $(document).ready(function(){
         labels: ['Present', 'Absent'],
         datasets: [
           {
-            data: [{{percent_present}}, {{percent_absent}}],
+            data: [Number("{{ percent_present|default:0 }}"), Number("{{ percent_absent|default:0 }}")],
             backgroundColor: ['#14B8A6', '#EF4444'],
             hoverBackgroundColor: ['#0D9488', '#DC2626'],
             borderWidth: 3,

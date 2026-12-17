@@ -1,5 +1,4 @@
 import json
-import requests
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth import authenticate, login, logout
@@ -9,7 +8,6 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from django.utils import timezone
 
-from .EmailBackend import EmailBackend
 from .middleware import get_user_home_url
 from .models import (
     AIAttendanceNotification,

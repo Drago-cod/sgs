@@ -109,7 +109,7 @@
                   <span class="badge badge-info">{{ row.progress_percent }}%</span>
                 </div>
                 <div class="progress mb-2" style="height:6px;">
-                  <div class="progress-bar bg-info" style="width:{{ row.progress_percent }}%;"></div>
+                  <div class="progress-bar bg-info" data-bar-width="{{ row.progress_percent }}"></div>
                 </div>
                 <div class="d-flex flex-wrap text-muted small" style="gap:10px;">
                   <span><i class="fas fa-layer-group mr-1"></i>{{ row.topics_total }} topics</span>

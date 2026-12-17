@@ -325,7 +325,7 @@
                                         </div>
                                         <div class="progress">
                                             <div class="progress-bar {% if p.risk_level == 'CRITICAL' %}bg-danger{% elif p.risk_level == 'HIGH' %}bg-warning{% elif p.risk_level == 'MEDIUM' %}bg-info{% else %}bg-success{% endif %}"
-                                                 style="width: {{ p.risk_score }}%"></div>
+                                                 data-bar-width="{{ p.risk_score }}"></div>
                                         </div>
                                     </td>
                                     <td style="max-width: 320px; font-size: 0.88rem;">{{ p.insight }}</td>
@@ -395,7 +395,7 @@
                                         </div>
                                         <div class="progress">
                                             <div class="progress-bar {% if t.risk_level == 'CRITICAL' %}bg-danger{% elif t.risk_level == 'HIGH' %}bg-warning{% elif t.risk_level == 'MEDIUM' %}bg-info{% else %}bg-success{% endif %}"
-                                                 style="width: {{ t.risk_score }}%"></div>
+                                                 data-bar-width="{{ t.risk_score }}"></div>
                                         </div>
                                     </td>
                                     <td style="max-width: 300px; font-size: 0.88rem;">{{ t.insight }}</td>
@@ -425,10 +425,10 @@ $(document).ready(function() {
                 labels: ['Low Risk', 'Medium Risk', 'High Risk', 'Critical Risk'],
                 datasets: [{
                     data: [
-                        {{ risk_distribution.LOW }},
-                        {{ risk_distribution.MEDIUM }},
-                        {{ risk_distribution.HIGH }},
-                        {{ risk_distribution.CRITICAL }}
+                        Number("{{ risk_distribution.LOW|default:0 }}"),
+                        Number("{{ risk_distribution.MEDIUM|default:0 }}"),
+                        Number("{{ risk_distribution.HIGH|default:0 }}"),
+                        Number("{{ risk_distribution.CRITICAL|default:0 }}")
                     ],
                     backgroundColor: ['#28a745', '#17a2b8', '#fd7e14', '#dc3545'],
                     borderWidth: 2,

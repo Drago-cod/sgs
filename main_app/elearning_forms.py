@@ -13,16 +13,12 @@ from .elearning_services import (
 )
 from .forms import DateInput, FormSettings
 from .models import (
-    Course,
     DiscussionThread,
     LearningMaterial,
     LearningTopic,
     LectureRecording,
     OnlineAssessment,
-    Session,
     Staff,
-    Student,
-    Subject,
     SubjectAnnouncement,
     VirtualClassroom,
 )

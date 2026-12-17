@@ -123,7 +123,7 @@
 {% block custom_js %}
 <script>
 (function () {
-  var remaining = {{ remaining_seconds }};
+  var remaining = Number("{{ remaining_seconds|default:0 }}");
   var submitted = false;
 
   function renderCountdown() {
@@ -162,13 +162,13 @@
     $("#navbtn_" + qid).toggleClass("btn-warning btn-secondary");
   });
 
-  {% if assessment.detect_tab_switch %}
-  document.addEventListener("visibilitychange", function () {
-    if (document.hidden && !submitted) {
-      autosave(true);
-    }
-  });
-  {% endif %}
+  if ("{{ assessment.detect_tab_switch|yesno:'true,false' }}" === "true") {
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden && !submitted) {
+        autosave(true);
+      }
+    });
+  }
 })();
 </script>
 {% endblock custom_js %}

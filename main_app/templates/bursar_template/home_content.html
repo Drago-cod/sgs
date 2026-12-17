@@ -486,7 +486,7 @@
                   {% for cb in category_breakdown %}
                   <a href="{% url 'bursar_financial_reports' %}?category={{ cb.code }}" class="bursar-legend-row" title="Open {{ cb.label }} Report">
                     <div class="d-flex align-items-start" style="gap: 8px;">
-                      <span class="bursar-legend-dot" style="background: {{ cb.color }};"></span>
+                      <span class="bursar-legend-dot" data-bg-color="{{ cb.color }}"></span>
                       <div>
                         <div class="bursar-legend-name">{{ cb.short_label }}</div>
                         <div class="bursar-legend-sub">{{ cb.collected|floatformat:2 }} ({{ cb.share_pct }}%)</div>
@@ -609,7 +609,7 @@
               {% for row in class_overview %}
               <div class="d-flex align-items-center justify-content-between" style="font-size: 0.8rem;">
                 <div class="d-flex align-items-center" style="gap: 7px;">
-                  <span class="bursar-legend-dot" style="margin-top:0;background: {{ row.color }};"></span>
+                  <span class="bursar-legend-dot" style="margin-top:0;" data-bg-color="{{ row.color }}"></span>
                   <span class="font-weight-bold">{{ row.course.name }}</span>
                 </div>
                 <span class="font-weight-bold text-muted" style="font-variant-numeric: tabular-nums;">{{ row.rate }}%</span>

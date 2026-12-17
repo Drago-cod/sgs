@@ -85,7 +85,7 @@
               <td>
                 {% if row.record %}
                 <div class="progress mb-1" style="height:6px;width:90px;">
-                  <div class="progress-bar bg-info" style="width:{{ row.record.participation_percent }}%;"></div>
+                  <div class="progress-bar bg-info" data-bar-width="{{ row.record.participation_percent }}"></div>
                 </div>
                 <small>{{ row.record.participation_percent }}%</small>
                 {% else %}0%{% endif %}

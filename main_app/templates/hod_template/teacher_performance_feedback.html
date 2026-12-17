@@ -112,7 +112,7 @@
                     </div>
                     <div class="card-body">
                         {% for fb in feedbacks %}
-                        <div class="border rounded p-3 mb-3" style="border-left: 5px solid {% if fb.rating >= 4 %}#28a745{% elif fb.rating == 3 %}#17a2b8{% else %}#dc3545{% endif %} !important;">
+                        <div class="border rounded p-3 mb-3 {% if fb.rating >= 4 %}sgs-accent-left-success{% elif fb.rating == 3 %}sgs-accent-left-info{% else %}sgs-accent-left-danger{% endif %}">
                             <div class="d-flex flex-wrap justify-content-between align-items-center mb-1">
                                 <div>
                                     <strong class="text-dark">{{ fb.staff.admin.get_full_name }}</strong>

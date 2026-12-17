@@ -1,0 +1,19 @@
+{
+  "venvPath": ".",
+  "venv": ".venv",
+  "extraPaths": [
+    "/usr/lib/python3/dist-packages",
+    ".venv/lib/python3.12/site-packages"
+  ],
+  "exclude": [
+    "**/__pycache__",
+    ".venv",
+    "staticfiles",
+    "static/plugins",
+    "main_app/static/plugins"
+  ],
+  "typeCheckingMode": "off",
+  "reportMissingImports": true,
+  "reportMissingModuleSource": "none",
+  "reportAttributeAccessIssue": "none"
+}

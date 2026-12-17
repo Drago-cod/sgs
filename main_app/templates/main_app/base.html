@@ -341,6 +341,16 @@
           });
         });
 
+        // Apply dynamic data-bar-width and data-bg-color attributes cleanly
+        document.querySelectorAll("[data-bar-width]").forEach(function (el) {
+          var w = el.getAttribute("data-bar-width");
+          if (w !== null && w !== "") el.style.width = w + "%";
+        });
+        document.querySelectorAll("[data-bg-color]").forEach(function (el) {
+          var c = el.getAttribute("data-bg-color");
+          if (c) el.style.background = c;
+        });
+
         // Live preview for image file inputs
         $('input[type="file"]').on("change", function () {
           var input = this;

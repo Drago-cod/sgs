@@ -61,7 +61,6 @@ from .models import (
     AssessmentAttempt,
     Assignment,
     AssignmentSubmission,
-    Attendance,
     AttendanceReport,
     Course,
     CustomUser,
