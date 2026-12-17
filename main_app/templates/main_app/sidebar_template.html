@@ -51,7 +51,7 @@
                     </a>
                 </li>
 
-                <li class="nav-header">STAFF &amp; STUDENTS</li>
+                <li class="nav-header">STAFF AFFAIRS</li>
                 <li class="nav-item">
                     {% url 'add_staff' as add_staff %}
                     <a href="{{add_staff}}" class="nav-link {% if add_staff == request.path %} active {% endif %}">
@@ -67,6 +67,13 @@
                     </a>
                 </li>
                 <li class="nav-item">
+                    {% url 'manage_class_teachers' as manage_class_teachers %}
+                    <a href="{{manage_class_teachers}}" class="nav-link {% if manage_class_teachers == request.path %} active {% endif %}">
+                        <i class="nav-icon fas fa-user-tie"></i>
+                        <p>Class Teachers</p>
+                    </a>
+                </li>
+                <li class="nav-item">
                     {% url 'teacher_performance_feedback' as teacher_performance_feedback %}
                     <a href="{{teacher_performance_feedback}}" class="nav-link {% if teacher_performance_feedback == request.path %} active {% endif %}">
                         <i class="nav-icon fas fa-star-half-alt"></i>
@@ -74,21 +81,47 @@
                     </a>
                 </li>
                 <li class="nav-item">
-                    {% url 'add_student' as add_student %}
-                    <a href="{{add_student}}" class="nav-link {% if add_student == request.path %} active {% endif %}">
-                        <i class="nav-icon fas fa-user-graduate"></i>
-                        <p>Add Student</p>
+                    {% url 'elearning_classrooms' as elearning_classrooms %}
+                    <a href="{{elearning_classrooms}}" class="nav-link {% if elearning_classrooms == request.path %} active {% endif %}">
+                        <i class="nav-icon fas fa-video"></i>
+                        <p>Staff Virtual Meetings</p>
                     </a>
                 </li>
                 <li class="nav-item">
-                    {% url 'manage_student' as manage_student %}
-                    <a href="{{manage_student}}" class="nav-link {% if manage_student == request.path %} active {% endif %}">
-                        <i class="nav-icon fas fa-users"></i>
-                        <p>Manage Student</p>
+                    {% url 'admin_ai_attendance_dashboard' as admin_ai_attendance_dashboard %}
+                    <a href="{{admin_ai_attendance_dashboard}}" class="nav-link {% if admin_ai_attendance_dashboard == request.path %} active {% endif %}">
+                        <i class="nav-icon fas fa-user-clock"></i>
+                        <p>
+                            Staff AI Attendance
+                            {% if ai_unread_count %}
+                            <span class="badge badge-danger right">{{ ai_unread_count }}</span>
+                            {% endif %}
+                        </p>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    {% url 'admin_notify_staff' as admin_notify_staff %}
+                    <a href="{{admin_notify_staff}}" class="nav-link {% if admin_notify_staff == request.path %} active {% endif %}">
+                        <i class="nav-icon fas fa-bell"></i>
+                        <p>Notify Staff</p>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    {% url 'staff_feedback_message' as staff_feedback_message %}
+                    <a href="{{staff_feedback_message}}" class="nav-link {% if staff_feedback_message == request.path %} active {% endif %}">
+                        <i class="nav-icon fas fa-comment-dots"></i>
+                        <p>Staff Feedback</p>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    {% url 'view_staff_leave' as view_staff_leave %}
+                    <a href="{{view_staff_leave}}" class="nav-link {% if view_staff_leave == request.path %} active {% endif %}">
+                        <i class="nav-icon fas fa-calendar-minus"></i>
+                        <p>Staff Leave</p>
                     </a>
                 </li>
 
-                <li class="nav-header">ACADEMICS &amp; FINANCE</li>
+                <li class="nav-header">SCHOOL STRUCTURE &amp; FINANCE</li>
                 <li class="nav-item">
                     {% url 'manage_course' as manage_course %}
                     <a href="{{manage_course}}" class="nav-link {% if manage_course == request.path %} active {% endif %}">
@@ -111,161 +144,10 @@
                     </a>
                 </li>
                 <li class="nav-item">
-                    {% url 'manage_class_teachers' as manage_class_teachers %}
-                    <a href="{{manage_class_teachers}}" class="nav-link {% if manage_class_teachers == request.path %} active {% endif %}">
-                        <i class="nav-icon fas fa-user-tie"></i>
-                        <p>Class Teachers</p>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    {% url 'dos_home' as dos_home %}
-                    <a href="{{dos_home}}" class="nav-link {% if dos_home == request.path %} active {% endif %}">
-                        <i class="nav-icon fas fa-graduation-cap"></i>
-                        <p>DOS Academics Hub</p>
-                    </a>
-                </li>
-                <li class="nav-item">
                     {% url 'bursar_home' as bursar_home %}
                     <a href="{{bursar_home}}" class="nav-link {% if bursar_home == request.path %} active {% endif %}">
                         <i class="nav-icon fas fa-coins"></i>
                         <p>Bursar &amp; Finance</p>
-                    </a>
-                </li>
-
-                <li class="nav-header">eLEARNING &amp; VIRTUAL CLASSROOM</li>
-                <li class="nav-item">
-                    {% url 'elearning_dashboard' as elearning_dashboard %}
-                    <a href="{{elearning_dashboard}}" class="nav-link {% if elearning_dashboard == request.path %} active {% endif %}">
-                        <i class="nav-icon fas fa-laptop"></i>
-                        <p>eLearning Command</p>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    {% url 'elearning_classrooms' as elearning_classrooms %}
-                    <a href="{{elearning_classrooms}}" class="nav-link {% if elearning_classrooms == request.path %} active {% endif %}">
-                        <i class="nav-icon fas fa-video"></i>
-                        <p>Virtual Classrooms</p>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    {% url 'elearning_material_library' as elearning_material_library %}
-                    <a href="{{elearning_material_library}}" class="nav-link {% if elearning_material_library == request.path %} active {% endif %}">
-                        <i class="nav-icon fas fa-folder-open"></i>
-                        <p>Learning Materials</p>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    {% url 'elearning_assessments' as elearning_assessments %}
-                    <a href="{{elearning_assessments}}" class="nav-link {% if elearning_assessments == request.path %} active {% endif %}">
-                        <i class="nav-icon fas fa-clipboard-check"></i>
-                        <p>Online Quizzes &amp; Exams</p>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    {% url 'elearning_recordings' as elearning_recordings %}
-                    <a href="{{elearning_recordings}}" class="nav-link {% if elearning_recordings == request.path %} active {% endif %}">
-                        <i class="nav-icon fas fa-film"></i>
-                        <p>Lecture Recordings</p>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    {% url 'elearning_discussions' as elearning_discussions %}
-                    <a href="{{elearning_discussions}}" class="nav-link {% if elearning_discussions == request.path %} active {% endif %}">
-                        <i class="nav-icon fas fa-comments"></i>
-                        <p>Discussion Forums</p>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    {% url 'elearning_ai_assistant' as elearning_ai_assistant %}
-                    <a href="{{elearning_ai_assistant}}" class="nav-link {% if elearning_ai_assistant == request.path %} active {% endif %}">
-                        <i class="nav-icon fas fa-magic"></i>
-                        <p>AI Learning Assistant</p>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    {% url 'elearning_analytics' as elearning_analytics %}
-                    <a href="{{elearning_analytics}}" class="nav-link {% if elearning_analytics == request.path %} active {% endif %}">
-                        <i class="nav-icon fas fa-chart-line"></i>
-                        <p>eLearning Analytics</p>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    {% url 'elearning_manage_guardians' as elearning_manage_guardians %}
-                    <a href="{{elearning_manage_guardians}}" class="nav-link {% if elearning_manage_guardians == request.path %} active {% endif %}">
-                        <i class="nav-icon fas fa-user-friends"></i>
-                        <p>Parent / Guardian Links</p>
-                    </a>
-                </li>
-
-                <li class="nav-header">ATTENDANCE &amp; FEEDBACK</li>
-                <li class="nav-item">
-                    {% url 'admin_ai_attendance_dashboard' as admin_ai_attendance_dashboard %}
-                    <a href="{{admin_ai_attendance_dashboard}}" class="nav-link {% if admin_ai_attendance_dashboard == request.path %} active {% endif %}">
-                        <i class="nav-icon fas fa-robot"></i>
-                        <p>
-                            AI Attendance Tracker
-                            {% if ai_unread_count %}
-                            <span class="badge badge-danger right">{{ ai_unread_count }}</span>
-                            {% endif %}
-                        </p>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    {% url 'admin_view_attendance' as admin_view_attendance %}
-                    <a href="{{admin_view_attendance}}" class="nav-link {% if admin_view_attendance == request.path %} active {% endif %}">
-                        <i class="nav-icon fas fa-clipboard-check"></i>
-                        <p>View Attendance</p>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    {% url 'admin_attendance_audit' as admin_attendance_audit %}
-                    <a href="{{admin_attendance_audit}}" class="nav-link {% if admin_attendance_audit == request.path %} active {% endif %}">
-                        <i class="nav-icon fas fa-search"></i>
-                        <p>Attendance Anomaly Audit</p>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    {% url 'admin_notify_staff' as admin_notify_staff %}
-                    <a href="{{admin_notify_staff}}" class="nav-link {% if admin_notify_staff == request.path %} active {% endif %}">
-                        <i class="nav-icon fas fa-bell"></i>
-                        <p>Notify Staff</p>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    {% url 'admin_notify_student' as admin_notify_student %}
-                    <a href="{{admin_notify_student}}" class="nav-link {% if admin_notify_student == request.path %} active {% endif %}">
-                        <i class="nav-icon fas fa-bullhorn"></i>
-                        <p>Notify Student</p>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    {% url 'student_feedback_message' as student_feedback_message %}
-                    <a href="{{ student_feedback_message }}" class="nav-link {% if student_feedback_message == request.path %} active {% endif %}">
-                        <i class="nav-icon fas fa-comments"></i>
-                        <p>Student Feedback</p>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    {% url 'staff_feedback_message' as staff_feedback_message %}
-                    <a href="{{staff_feedback_message}}" class="nav-link {% if staff_feedback_message == request.path %} active {% endif %}">
-                        <i class="nav-icon fas fa-comment-dots"></i>
-                        <p>Staff Feedback</p>
-                    </a>
-                </li>
-
-                <li class="nav-header">LEAVE MANAGEMENT</li>
-                <li class="nav-item">
-                    {% url 'view_staff_leave' as view_staff_leave %}
-                    <a href="{{view_staff_leave}}" class="nav-link {% if view_staff_leave == request.path %} active {% endif %}">
-                        <i class="nav-icon fas fa-calendar-minus"></i>
-                        <p>Staff Leave</p>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    {% url 'view_student_leave' as view_student_leave %}
-                    <a href="{{view_student_leave}}" class="nav-link {% if view_student_leave == request.path %} active {% endif %}">
-                        <i class="nav-icon fas fa-calendar-check"></i>
-                        <p>Student Leave</p>
                     </a>
                 </li>
 
@@ -370,7 +252,7 @@
                     </a>
                 </li>
 
-                <li class="nav-header">STUDENTS &amp; TEACHERS</li>
+                <li class="nav-header">STUDENT AFFAIRS</li>
                 <li class="nav-item">
                     {% url 'add_student' as add_student %}
                     <a href="{{add_student}}" class="nav-link {% if add_student == request.path %} active {% endif %}">
@@ -386,24 +268,24 @@
                     </a>
                 </li>
                 <li class="nav-item">
-                    {% url 'add_staff' as add_staff %}
-                    <a href="{{add_staff}}" class="nav-link {% if add_staff == request.path %} active {% endif %}">
-                        <i class="nav-icon fas fa-user-plus"></i>
-                        <p>Add Teacher</p>
+                    {% url 'view_student_leave' as view_student_leave %}
+                    <a href="{{view_student_leave}}" class="nav-link {% if view_student_leave == request.path %} active {% endif %}">
+                        <i class="nav-icon fas fa-calendar-check"></i>
+                        <p>Student Leave Requests</p>
                     </a>
                 </li>
                 <li class="nav-item">
-                    {% url 'manage_staff' as manage_staff %}
-                    <a href="{{manage_staff}}" class="nav-link {% if manage_staff == request.path %} active {% endif %}">
-                        <i class="nav-icon fas fa-chalkboard-teacher"></i>
-                        <p>Manage Teachers</p>
+                    {% url 'student_feedback_message' as student_feedback_message %}
+                    <a href="{{student_feedback_message}}" class="nav-link {% if student_feedback_message == request.path %} active {% endif %}">
+                        <i class="nav-icon fas fa-comments"></i>
+                        <p>Student Feedback</p>
                     </a>
                 </li>
                 <li class="nav-item">
-                    {% url 'manage_class_teachers' as manage_class_teachers %}
-                    <a href="{{manage_class_teachers}}" class="nav-link {% if manage_class_teachers == request.path %} active {% endif %}">
-                        <i class="nav-icon fas fa-user-tie"></i>
-                        <p>Class Teachers</p>
+                    {% url 'admin_notify_student' as admin_notify_student %}
+                    <a href="{{admin_notify_student}}" class="nav-link {% if admin_notify_student == request.path %} active {% endif %}">
+                        <i class="nav-icon fas fa-bullhorn"></i>
+                        <p>Notify Students</p>
                     </a>
                 </li>
 
@@ -444,13 +326,13 @@
                     </a>
                 </li>
 
-                <li class="nav-header">ATTENDANCE &amp; PERFORMANCE</li>
+                <li class="nav-header">STUDENT ATTENDANCE</li>
                 <li class="nav-item">
                     {% url 'admin_ai_attendance_dashboard' as admin_ai_attendance_dashboard %}
                     <a href="{{admin_ai_attendance_dashboard}}" class="nav-link {% if admin_ai_attendance_dashboard == request.path %} active {% endif %}">
                         <i class="nav-icon fas fa-robot"></i>
                         <p>
-                            AI Attendance Tracker
+                            Student AI Attendance
                             {% if ai_unread_count %}
                             <span class="badge badge-danger right">{{ ai_unread_count }}</span>
                             {% endif %}
@@ -465,10 +347,10 @@
                     </a>
                 </li>
                 <li class="nav-item">
-                    {% url 'teacher_performance_feedback' as teacher_performance_feedback %}
-                    <a href="{{teacher_performance_feedback}}" class="nav-link {% if teacher_performance_feedback == request.path %} active {% endif %}">
-                        <i class="nav-icon fas fa-star-half-alt"></i>
-                        <p>Teacher Performance</p>
+                    {% url 'admin_attendance_audit' as admin_attendance_audit %}
+                    <a href="{{admin_attendance_audit}}" class="nav-link {% if admin_attendance_audit == request.path %} active {% endif %}">
+                        <i class="nav-icon fas fa-search"></i>
+                        <p>Attendance Anomaly Audit</p>
                     </a>
                 </li>
                 <li class="nav-item">
@@ -608,6 +490,20 @@
                     </a>
                 </li>
                 {% endif %}
+                <li class="nav-item">
+                    {% url 'student_feedback_message' as student_feedback_message %}
+                    <a href="{{student_feedback_message}}" class="nav-link {% if student_feedback_message == request.path %} active {% endif %}">
+                        <i class="nav-icon fas fa-comments"></i>
+                        <p>Student Feedback</p>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    {% url 'admin_notify_student' as admin_notify_student %}
+                    <a href="{{admin_notify_student}}" class="nav-link {% if admin_notify_student == request.path %} active {% endif %}">
+                        <i class="nav-icon fas fa-bullhorn"></i>
+                        <p>Notify Students</p>
+                    </a>
+                </li>
                 <li class="nav-item">
                     {% url 'staff_view_profile' as staff_view_profile %}
                     <a href="{{staff_view_profile}}" class="nav-link {% if staff_view_profile == request.path %} active {% endif %}">

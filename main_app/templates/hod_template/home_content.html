@@ -8,13 +8,13 @@
         <!-- Executive Welcome Banner -->
         <div class="sgs-hero-banner d-flex flex-wrap justify-content-between align-items-center">
             <div>
-                <div class="sgs-hero-eyebrow"><i class="fas fa-circle" style="font-size: 0.45rem;"></i> Institutional Overview</div>
-                <h2>Administrative Dashboard</h2>
-                <p>Monitor enrollment, faculty operations, attendance metrics, and school-wide administration.</p>
+                <div class="sgs-hero-eyebrow"><i class="fas fa-circle" style="font-size: 0.45rem;"></i> Staff Administration</div>
+                <h2>Administrative Dashboard — Staff Affairs</h2>
+                <p>Manage faculty &amp; staff onboarding, roles, performance reviews, staff leave, staff meetings, and institutional administration.</p>
             </div>
             <div class="mt-3 mt-md-0 d-flex flex-wrap" style="gap: 8px;">
                 <a href="{% url 'admin_ai_attendance_dashboard' %}" class="btn btn-info btn-sm">
-                    <i class="fas fa-robot mr-1"></i> AI Attendance Tracker
+                    <i class="fas fa-user-clock mr-1"></i> Staff AI Attendance
                 </a>
                 <a href="{% url 'manage_user_roles' %}" class="btn btn-outline-light btn-sm">
                     <i class="fas fa-user-shield mr-1"></i> Roles &amp; Access
@@ -25,31 +25,12 @@
         <!-- Enterprise KPI Row -->
         <div class="row mb-4">
             <div class="col-xl-3 col-md-6 mb-3">
-                <div class="sgs-kpi-card kpi-navy">
-                    <div class="sgs-kpi-body">
-                        <div>
-                            <div class="sgs-kpi-label">Total Students</div>
-                            <h3 class="sgs-kpi-value">{{ total_students }}</h3>
-                            <div class="sgs-kpi-sub">Active enrolled learners</div>
-                        </div>
-                        <div class="sgs-kpi-icon">
-                            <i class="fas fa-user-graduate"></i>
-                        </div>
-                    </div>
-                    <a href="{% url 'manage_student' %}" class="sgs-kpi-footer">
-                        <span>Manage Students</span>
-                        <i class="fas fa-arrow-right"></i>
-                    </a>
-                </div>
-            </div>
-
-            <div class="col-xl-3 col-md-6 mb-3">
                 <div class="sgs-kpi-card kpi-teal">
                     <div class="sgs-kpi-body">
                         <div>
                             <div class="sgs-kpi-label">Total Staff</div>
                             <h3 class="sgs-kpi-value">{{ total_staff }}</h3>
-                            <div class="sgs-kpi-sub">Faculty &amp; academic staff</div>
+                            <div class="sgs-kpi-sub">{{ class_teachers_count }} assigned class teachers</div>
                         </div>
                         <div class="sgs-kpi-icon">
                             <i class="fas fa-chalkboard-teacher"></i>
@@ -63,19 +44,38 @@
             </div>
 
             <div class="col-xl-3 col-md-6 mb-3">
+                <div class="sgs-kpi-card kpi-navy">
+                    <div class="sgs-kpi-body">
+                        <div>
+                            <div class="sgs-kpi-label">Pending Staff Leave</div>
+                            <h3 class="sgs-kpi-value">{{ pending_staff_leaves }}</h3>
+                            <div class="sgs-kpi-sub">Awaiting admin decision</div>
+                        </div>
+                        <div class="sgs-kpi-icon">
+                            <i class="fas fa-calendar-minus"></i>
+                        </div>
+                    </div>
+                    <a href="{% url 'view_staff_leave' %}" class="sgs-kpi-footer">
+                        <span>Review Staff Leave</span>
+                        <i class="fas fa-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6 mb-3">
                 <div class="sgs-kpi-card kpi-blue">
                     <div class="sgs-kpi-body">
                         <div>
-                            <div class="sgs-kpi-label">Total Classes</div>
-                            <h3 class="sgs-kpi-value">{{ total_course }}</h3>
-                            <div class="sgs-kpi-sub">Configured academic streams</div>
+                            <div class="sgs-kpi-label">Staff Feedback</div>
+                            <h3 class="sgs-kpi-value">{{ pending_staff_feedback }}</h3>
+                            <div class="sgs-kpi-sub">Pending staff responses</div>
                         </div>
                         <div class="sgs-kpi-icon">
-                            <i class="fas fa-school"></i>
+                            <i class="fas fa-comment-dots"></i>
                         </div>
                     </div>
-                    <a href="{% url 'manage_course' %}" class="sgs-kpi-footer">
-                        <span>Manage Classes</span>
+                    <a href="{% url 'staff_feedback_message' %}" class="sgs-kpi-footer">
+                        <span>Staff Feedback</span>
                         <i class="fas fa-arrow-right"></i>
                     </a>
                 </div>
@@ -85,16 +85,16 @@
                 <div class="sgs-kpi-card kpi-amber">
                     <div class="sgs-kpi-body">
                         <div>
-                            <div class="sgs-kpi-label">Total Subjects</div>
-                            <h3 class="sgs-kpi-value">{{ total_subject }}</h3>
-                            <div class="sgs-kpi-sub">Curriculum offerings</div>
+                            <div class="sgs-kpi-label">Classes &amp; Subjects</div>
+                            <h3 class="sgs-kpi-value">{{ total_course }} / {{ total_subject }}</h3>
+                            <div class="sgs-kpi-sub">Configured classes &amp; subjects</div>
                         </div>
                         <div class="sgs-kpi-icon">
-                            <i class="fas fa-book-open"></i>
+                            <i class="fas fa-school"></i>
                         </div>
                     </div>
-                    <a href="{% url 'manage_subject' %}" class="sgs-kpi-footer">
-                        <span>Manage Subjects</span>
+                    <a href="{% url 'manage_course' %}" class="sgs-kpi-footer">
+                        <span>Manage Classes</span>
                         <i class="fas fa-arrow-right"></i>
                     </a>
                 </div>
@@ -187,38 +187,38 @@
                                 </a>
                             </div>
                             <div class="col-xl-3 col-md-6 mb-3">
-                                <a href="{% url 'add_student' %}" class="sgs-action-tile">
-                                    <div class="sgs-tile-icon tone-teal"><i class="fas fa-user-graduate"></i></div>
+                                <a href="{% url 'elearning_classrooms' %}" class="sgs-action-tile">
+                                    <div class="sgs-tile-icon tone-teal"><i class="fas fa-video"></i></div>
                                     <div>
-                                        <div class="sgs-tile-title">Add Student</div>
-                                        <div class="sgs-tile-desc">Enroll a new student profile</div>
+                                        <div class="sgs-tile-title">Staff Virtual Meetings</div>
+                                        <div class="sgs-tile-desc">Host live briefings with staff</div>
                                     </div>
                                 </a>
                             </div>
                             <div class="col-xl-3 col-md-6 mb-3">
-                                <a href="{% url 'add_course' %}" class="sgs-action-tile">
-                                    <div class="sgs-tile-icon tone-amber"><i class="fas fa-school"></i></div>
+                                <a href="{% url 'teacher_performance_feedback' %}" class="sgs-action-tile">
+                                    <div class="sgs-tile-icon tone-amber"><i class="fas fa-star-half-alt"></i></div>
                                     <div>
-                                        <div class="sgs-tile-title">Add Class</div>
-                                        <div class="sgs-tile-desc">Configure a class or stream</div>
+                                        <div class="sgs-tile-title">Teacher Performance</div>
+                                        <div class="sgs-tile-desc">Evaluate &amp; guide faculty</div>
                                     </div>
                                 </a>
                             </div>
                             <div class="col-xl-3 col-md-6 mb-3">
-                                <a href="{% url 'add_subject' %}" class="sgs-action-tile">
-                                    <div class="sgs-tile-icon tone-red"><i class="fas fa-book-open"></i></div>
+                                <a href="{% url 'view_staff_leave' %}" class="sgs-action-tile">
+                                    <div class="sgs-tile-icon tone-red"><i class="fas fa-calendar-minus"></i></div>
                                     <div>
-                                        <div class="sgs-tile-title">Add Subject</div>
-                                        <div class="sgs-tile-desc">Assign curriculum subjects</div>
+                                        <div class="sgs-tile-title">Staff Leave</div>
+                                        <div class="sgs-tile-desc">Approve or reject leave requests</div>
                                     </div>
                                 </a>
                             </div>
                             <div class="col-xl-3 col-md-6 mb-3">
                                 <a href="{% url 'admin_ai_attendance_dashboard' %}" class="sgs-action-tile">
-                                    <div class="sgs-tile-icon tone-teal"><i class="fas fa-robot"></i></div>
+                                    <div class="sgs-tile-icon tone-teal"><i class="fas fa-user-clock"></i></div>
                                     <div>
-                                        <div class="sgs-tile-title">AI Attendance Tracker</div>
-                                        <div class="sgs-tile-desc">Review risk alerts &amp; trends</div>
+                                        <div class="sgs-tile-title">Staff AI Attendance</div>
+                                        <div class="sgs-tile-desc">Track staff attendance &amp; alerts</div>
                                     </div>
                                 </a>
                             </div>
@@ -232,11 +232,11 @@
                                 </a>
                             </div>
                             <div class="col-xl-3 col-md-6 mb-3">
-                                <a href="{% url 'dos_home' %}" class="sgs-action-tile">
-                                    <div class="sgs-tile-icon tone-amber"><i class="fas fa-graduation-cap"></i></div>
+                                <a href="{% url 'manage_class_teachers' %}" class="sgs-action-tile">
+                                    <div class="sgs-tile-icon tone-amber"><i class="fas fa-user-tie"></i></div>
                                     <div>
-                                        <div class="sgs-tile-title">DOS Academics Hub</div>
-                                        <div class="sgs-tile-desc">Exams, timetables &amp; results</div>
+                                        <div class="sgs-tile-title">Class Teachers</div>
+                                        <div class="sgs-tile-desc">Assign staff as class teachers</div>
                                     </div>
                                 </a>
                             </div>

@@ -2063,8 +2063,8 @@ def parent_guardian_portal(request):
 
 
 def manage_parent_links(request):
-    if not is_admin_or_dos(request.user):
-        messages.error(request, "Only Principal or DOS can manage Parent/Guardian student links.")
+    if get_user_role(request.user) != "4":
+        messages.error(request, "Only Director of Studies (DOS) manages Parent/Guardian student links.")
         return redirect("elearning_dashboard")
 
     if request.method == "POST":

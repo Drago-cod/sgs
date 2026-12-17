@@ -23,6 +23,7 @@ from .models import (
     Examination,
     FeePayment,
     FeeStructure,
+    FeedbackStaff,
     FeedbackStudent,
     LeaveReportStaff,
     LeaveReportStudent,
@@ -478,23 +479,40 @@ class SixUserRolesTests(TestCase):
     def test_principal_manage_user_roles_and_oversight(self):
         self.client.force_login(self.principal)
         self.assertEqual(self.client.get(reverse("manage_user_roles")).status_code, 200)
-        # Principal has oversight access to DOS and Bursar hubs
-        self.assertEqual(self.client.get(reverse("dos_home")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("manage_staff")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("view_staff_leave")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("staff_feedback_message")).status_code, 200)
         self.assertEqual(self.client.get(reverse("bursar_home")).status_code, 200)
+        # Admin handles Staff Affairs ONLY and is strictly redirected away from Student Affairs
+        for blocked_student_url in (
+            "dos_home",
+            "add_student",
+            "manage_student",
+            "print_student_list",
+            "view_student_leave",
+            "student_feedback_message",
+            "admin_notify_student",
+            "admin_view_attendance",
+            "admin_attendance_audit",
+        ):
+            self.assertEqual(
+                self.client.get(reverse(blocked_student_url)).status_code,
+                302,
+                f"Admin should not access student-affair view: {blocked_student_url}",
+            )
 
     def test_all_documents_include_school_logo_and_name(self):
-        # Admin printable staff & student lists
+        # Admin printable staff list (Staff Affairs)
         self.client.force_login(self.principal)
-        for url_name in ("print_staff_list", "print_student_list"):
-            resp = self.client.get(reverse(url_name))
-            self.assertEqual(resp.status_code, 200)
-            self.assertContains(resp, "JUBA ADVENTIST SECONDARY SCHOOL")
-            self.assertContains(resp, "logo.jpeg")
-            self.assertContains(resp, "school-doc-watermark-layer")
+        resp = self.client.get(reverse("print_staff_list"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "JUBA ADVENTIST SECONDARY SCHOOL")
+        self.assertContains(resp, "logo.jpeg")
+        self.assertContains(resp, "school-doc-watermark-layer")
 
-        # DOS printable academic results & timetable
+        # DOS printable student list, academic results & timetable (Student Affairs)
         self.client.force_login(self.dos)
-        for url_name in ("dos_academic_results", "dos_manage_timetable"):
+        for url_name in ("print_student_list", "dos_academic_results", "dos_manage_timetable"):
             resp = self.client.get(reverse(url_name))
             self.assertEqual(resp.status_code, 200)
             self.assertContains(resp, "JUBA ADVENTIST SECONDARY SCHOOL")
@@ -598,7 +616,8 @@ class SixUserRolesTests(TestCase):
         self.assertContains(receipt_resp, "USD 250.00")
 
     def test_first_second_third_name_order_preserved_across_system(self):
-        self.client.force_login(self.principal)
+        # DOS handles student enrollment (Student Affairs)
+        self.client.force_login(self.dos)
 
         # Add Student form shows First Name, Second Name, Third Name in order
         add_stu_page = self.client.get(reverse("add_student"))
@@ -634,7 +653,8 @@ class SixUserRolesTests(TestCase):
         self.assertContains(manage_stu, "John Deng Garang")
         self.assertNotContains(manage_stu, "Deng, John")
 
-        # Create a 3-part staff name and verify Manage Staff + Staff.__str__
+        # Admin handles staff onboarding (Staff Affairs)
+        self.client.force_login(self.principal)
         staff_resp = self.client.post(
             reverse("add_staff"),
             {
@@ -688,8 +708,12 @@ class SixUserRolesTests(TestCase):
         # Fee structures page exposes all categories and filters cleanly by specific category
         class_uni_list = self.client.get(reverse("bursar_fee_structures") + "?category=UNIFORM_CLASS")
         self.assertEqual(class_uni_list.status_code, 200)
-        self.assertContains(class_uni_list, "Class Uniform Set")
-        self.assertNotContains(class_uni_list, "Sports Uniform Kit")
+        filtered_titles = [fs.title for fs in class_uni_list.context["structures"]]
+        self.assertEqual(filtered_titles, ["Class Uniform Set"])
+        # Re-fetch after flash messages are consumed to verify HTML table isolation too
+        class_uni_list_clean = self.client.get(reverse("bursar_fee_structures") + "?category=UNIFORM_CLASS")
+        self.assertContains(class_uni_list_clean, "Class Uniform Set")
+        self.assertNotContains(class_uni_list_clean, "Sports Uniform Kit")
 
         # 2. Student pays specifically for Class Uniform and Sports Fee (leaving Sports Uniform & Development unpaid)
         pay_uniform_resp = self.client.post(
@@ -782,11 +806,30 @@ class SixUserRolesTests(TestCase):
             student=self.student, message="Assembly starts at 8:00 AM tomorrow."
         )
 
-        # Principal sees student feedback in Notification Center & quick-replies inline
+        # Staff sends feedback to Admin (Staff Affairs)
+        staff_fb = FeedbackStaff.objects.create(
+            staff=self.subject_teacher, feedback="Need extra lab glassware.", reply=""
+        )
+
+        # Principal sees ONLY Staff feedback (NOT Student feedback) & quick-replies to Staff
         self.client.force_login(self.principal)
         admin_nc = self.client.get(reverse("notification_center"))
         self.assertEqual(admin_nc.status_code, 200)
-        self.assertContains(admin_nc, "Can we get more library hours?")
+        self.assertContains(admin_nc, "Need extra lab glassware.")
+        self.assertNotContains(admin_nc, "Can we get more library hours?")
+        self.client.post(
+            reverse("notification_quick_respond"),
+            {"action": "reply_staff_feedback", "item_id": staff_fb.id, "reply": "Ordered for next week."},
+        )
+        staff_fb.refresh_from_db()
+        self.assertEqual(staff_fb.reply, "Ordered for next week.")
+
+        # DOS sees Student feedback (NOT Staff feedback) & quick-replies inline
+        self.client.force_login(self.dos)
+        dos_nc = self.client.get(reverse("notification_center"))
+        self.assertEqual(dos_nc.status_code, 200)
+        self.assertContains(dos_nc, "Can we get more library hours?")
+        self.assertNotContains(dos_nc, "Need extra lab glassware.")
         self.client.post(
             reverse("notification_quick_respond"),
             {"action": "reply_student_feedback", "item_id": fb.id, "reply": "Extended until 6 PM."},
@@ -833,7 +876,60 @@ class SixUserRolesTests(TestCase):
             self.assertEqual(self.client.get(reverse("notification_center")).status_code, 200)
 
     def test_dos_and_admin_shared_management_attendance_and_teacher_performance(self):
-        # DOS can add students, teachers, subjects, terms, follow up attendance, and give performance feedback
+        # 1. Admin handles ALL Staff Affairs ONLY (adding staff, evaluating teachers, staff leave/feedback)
+        self.client.force_login(self.principal)
+        staff_resp = self.client.post(
+            reverse("add_staff"),
+            {
+                "first_name": "Peter",
+                "last_name": "Laku",
+                "email": "peter.laku@test.com",
+                "gender": "M",
+                "password": "password123",
+                "address": "Staff House 2",
+                "role": "2",
+                "course": self.course.id,
+            },
+        )
+        self.assertEqual(staff_resp.status_code, 302)
+        new_teacher = Staff.objects.get(admin__email="peter.laku@test.com")
+
+        # Admin gives performance feedback to the new teacher
+        perf_resp = self.client.post(
+            reverse("teacher_performance_feedback"),
+            {
+                "staff": new_teacher.id,
+                "session": self.session.id,
+                "category": "TEACHING_QUALITY",
+                "rating": 5,
+                "strengths": "Clear lab demonstrations and punctual attendance.",
+                "areas_for_improvement": "Share homework rubrics earlier.",
+                "recommendations": "Mentor junior teachers in lab safety.",
+            },
+        )
+        self.assertEqual(perf_resp.status_code, 302)
+        perf = TeacherPerformanceFeedback.objects.get(staff=new_teacher, reviewer=self.principal)
+        self.assertEqual(perf.rating, 5)
+
+        # Admin is blocked from adding students (Student Affairs)
+        blocked_stu = self.client.post(
+            reverse("add_student"),
+            {
+                "first_name": "Blocked",
+                "last_name": "Student",
+                "email": "blocked.student@test.com",
+                "gender": "M",
+                "password": "password123",
+                "address": "Dorm X",
+                "course": self.course.id,
+                "session": self.session.id,
+                "phone_number": "+211900009999",
+            },
+        )
+        self.assertEqual(blocked_stu.status_code, 302)
+        self.assertFalse(Student.objects.filter(admin__email="blocked.student@test.com").exists())
+
+        # 2. DOS handles Student Affairs & Academics (NOT Staff Affairs)
         self.client.force_login(self.dos)
 
         # DOS adds a new Student
@@ -854,40 +950,24 @@ class SixUserRolesTests(TestCase):
         self.assertEqual(stu_resp.status_code, 302)
         self.assertTrue(Student.objects.filter(admin__email="noah.kofi@test.com").exists())
 
-        # DOS adds a new Teacher (Subject Teacher)
-        staff_resp = self.client.post(
-            reverse("add_staff"),
-            {
-                "first_name": "Peter",
-                "last_name": "Laku",
-                "email": "peter.laku@test.com",
-                "gender": "M",
-                "password": "password123",
-                "address": "Staff House 2",
-                "role": "2",
-                "course": self.course.id,
-            },
-        )
-        self.assertEqual(staff_resp.status_code, 302)
-        new_teacher = Staff.objects.get(admin__email="peter.laku@test.com")
+        # DOS is blocked from Staff Affairs (add_staff, manage_staff, teacher_performance_feedback, view_staff_leave)
+        for staff_only_url in (
+            "add_staff",
+            "manage_staff",
+            "print_staff_list",
+            "manage_class_teachers",
+            "teacher_performance_feedback",
+            "view_staff_leave",
+            "staff_feedback_message",
+            "admin_notify_staff",
+        ):
+            self.assertEqual(
+                self.client.get(reverse(staff_only_url)).status_code,
+                302,
+                f"DOS should not access staff-affair view: {staff_only_url}",
+            )
 
-        # DOS cannot escalate and create a Principal account
-        esc_resp = self.client.post(
-            reverse("add_staff"),
-            {
-                "first_name": "Fake",
-                "last_name": "Admin",
-                "email": "fake.admin@test.com",
-                "gender": "M",
-                "password": "password123",
-                "address": "Nowhere",
-                "role": "1",
-                "course": self.course.id,
-            },
-        )
-        self.assertFalse(CustomUser.objects.filter(email="fake.admin@test.com").exists())
-
-        # DOS adds Subject & Term
+        # DOS adds Subject & Term and follows up Student Attendance, Leave, Feedback & Notifications
         subj_resp = self.client.post(
             reverse("add_subject"),
             {
@@ -907,32 +987,22 @@ class SixUserRolesTests(TestCase):
         self.assertEqual(term_resp.status_code, 302)
         self.assertTrue(Session.objects.filter(start_year=date(2027, 1, 10)).exists())
 
-        # DOS follows up attendance (AI tracker + View Attendance)
-        self.assertEqual(self.client.get(reverse("admin_ai_attendance_dashboard")).status_code, 200)
-        self.assertEqual(self.client.get(reverse("admin_view_attendance")).status_code, 200)
+        for dos_student_url in (
+            "admin_ai_attendance_dashboard",
+            "admin_view_attendance",
+            "view_student_leave",
+            "student_feedback_message",
+            "admin_notify_student",
+        ):
+            self.assertEqual(self.client.get(reverse(dos_student_url)).status_code, 200)
 
-        # DOS gives performance feedback to the new teacher
-        perf_resp = self.client.post(
-            reverse("teacher_performance_feedback"),
-            {
-                "staff": new_teacher.id,
-                "session": self.session.id,
-                "category": "TEACHING_QUALITY",
-                "rating": 5,
-                "strengths": "Clear lab demonstrations and punctual attendance.",
-                "areas_for_improvement": "Share homework rubrics earlier.",
-                "recommendations": "Mentor junior teachers in lab safety.",
-            },
-        )
-        self.assertEqual(perf_resp.status_code, 302)
-        perf = TeacherPerformanceFeedback.objects.get(staff=new_teacher, reviewer=self.dos)
-        self.assertEqual(perf.rating, 5)
+        # 3. Class Teacher can also access Student Feedback, Notify Students & Student Leave (NOT Staff Affairs)
+        self.client.force_login(self.class_teacher_user)
+        for ct_student_url in ("view_student_leave", "student_feedback_message", "admin_notify_student"):
+            self.assertEqual(self.client.get(reverse(ct_student_url)).status_code, 200)
+        self.assertEqual(self.client.get(reverse("view_staff_leave")).status_code, 302)
 
-        # Principal can also access and submit teacher performance feedback
-        self.client.force_login(self.principal)
-        self.assertEqual(self.client.get(reverse("teacher_performance_feedback")).status_code, 200)
-
-        # Teacher receives feedback in Notification Center & responds inline
+        # 4. Teacher receives performance feedback from Admin in Notification Center & responds inline
         self.client.force_login(new_teacher.admin)
         nc = self.client.get(reverse("notification_center"))
         self.assertEqual(nc.status_code, 200)
@@ -960,7 +1030,7 @@ class SixUserRolesTests(TestCase):
                 "subject": self.subject.id,
                 "topic": "Unit 2: Plant Biology",
                 "description": "Write a 500-word essay explaining photosynthesis.",
-                "due_date": "2026-12-05",
+                "due_date": (date.today() + timedelta(days=7)).isoformat(),
                 "max_score": "50",
                 "allow_late_submission": "on",
             },
@@ -1087,7 +1157,7 @@ class SixUserRolesTests(TestCase):
             subject=self.subject,
             staff=self.subject_teacher,
             description="Explain the causes and impacts of climate change in your own words.",
-            due_date=date(2026, 12, 10),
+            due_date=date.today() + timedelta(days=7),
             max_score=50.0,
         )
         self.client.force_login(self.student_user)

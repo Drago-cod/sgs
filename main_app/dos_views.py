@@ -249,16 +249,6 @@ def dos_manage_academics(request):
                 session_form.save()
                 messages.success(request, "Academic term added successfully.")
                 return redirect("dos_manage_academics")
-        elif action == "toggle_class_teacher":
-            staff_id = request.POST.get("staff_id")
-            staff = get_object_or_404(Staff, id=staff_id)
-            staff.class_teacher = not staff.class_teacher
-            staff.save()
-            messages.success(
-                request,
-                f"Updated Class Teacher status for {staff.admin.get_full_name()}.",
-            )
-            return redirect("dos_manage_academics")
 
     context = {
         "page_title": "Academic Structure (Classes, Subjects & Terms)",

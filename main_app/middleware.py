@@ -13,18 +13,39 @@ ROLE_HOME_URLS = {
     '7': 'parent_guardian_portal',
 }
 
-# Shared academic, roster, attendance follow-up, and teacher performance views
-# accessible by BOTH Principal/Administrator ('1') and Director of Studies ('4').
+# Student-affairs views in hod_views that belong STRICTLY to DOS, Class Teachers,
+# and Subject Teachers — NOT Principal / Administrator (who handles Staff affairs only).
+ADMIN_BLOCKED_STUDENT_HOD_VIEWS = {
+    'add_student',
+    'manage_student',
+    'edit_student',
+    'delete_student',
+    'print_student_list',
+    'view_student_leave',
+    'student_feedback_message',
+    'admin_notify_student',
+    'send_student_notification',
+    'admin_view_attendance',
+    'get_admin_attendance',
+    'admin_attendance_audit',
+    'scan_attendance_anomalies',
+    'review_attendance_anomaly',
+}
+
+# Student-affairs and academic-structure views in hod_views accessible to DOS ('4').
+# Staff-affairs views (add_staff, manage_staff, edit_staff, delete_staff, print_staff_list,
+# manage_class_teachers, teacher_performance_feedback, record_teacher_attendance,
+# view_staff_leave, staff_feedback_message, admin_notify_staff) belong to Admin ('1') ONLY.
 DOS_ALLOWED_HOD_VIEWS = {
     'add_student',
     'manage_student',
     'edit_student',
+    'delete_student',
     'print_student_list',
-    'add_staff',
-    'manage_staff',
-    'edit_staff',
-    'print_staff_list',
-    'manage_class_teachers',
+    'view_student_leave',
+    'student_feedback_message',
+    'admin_notify_student',
+    'send_student_notification',
     'add_course',
     'manage_course',
     'edit_course',
@@ -32,9 +53,11 @@ DOS_ALLOWED_HOD_VIEWS = {
     'add_subject',
     'manage_subject',
     'edit_subject',
+    'delete_subject',
     'add_session',
     'manage_session',
     'edit_session',
+    'delete_session',
     'check_email_availability',
     'admin_view_attendance',
     'get_admin_attendance',
@@ -43,11 +66,18 @@ DOS_ALLOWED_HOD_VIEWS = {
     'review_attendance_anomaly',
     'admin_ai_attendance_dashboard',
     'run_ai_attendance_scan_view',
-    'record_teacher_attendance',
     'mark_ai_notification_read',
     'resolve_ai_notification',
     'mark_all_ai_notifications_read',
-    'teacher_performance_feedback',
+}
+
+# Student-affairs views in hod_views accessible to Class Teachers ('6') and Subject Teachers ('2').
+TEACHER_ALLOWED_HOD_VIEWS = {
+    'view_student_leave',
+    'student_feedback_message',
+    'admin_notify_student',
+    'send_student_notification',
+    'print_student_list',
 }
 
 
@@ -62,13 +92,15 @@ class LoginCheckMiddleWare(MiddlewareMixin):
         user = request.user
         if user.is_authenticated:
             role = str(getattr(user, 'user_type', ''))
-            if role == '1':  # Principal / Administrator (full oversight)
-                if modulename in ('main_app.student_views', 'main_app.staff_views'):
+            if role == '1':  # Principal / Administrator (Staff Affairs & Institutional Control ONLY)
+                if modulename in ('main_app.student_views', 'main_app.staff_views', 'main_app.dos_views'):
                     return redirect(reverse('admin_home'))
-            elif role in ('2', '6'):  # Subject Teacher ('2') & Class Teacher ('6')
+                if modulename == 'main_app.hod_views' and view_func.__name__ in ADMIN_BLOCKED_STUDENT_HOD_VIEWS:
+                    return redirect(reverse('admin_home'))
+            elif role in ('2', '6'):  # Subject Teacher ('2') & Class Teacher ('6') (Student Affairs)
                 if modulename in ('main_app.student_views', 'main_app.dos_views', 'main_app.bursar_views'):
                     return redirect(get_user_home_url(user))
-                if modulename == 'main_app.hod_views' and view_func.__name__ != 'view_student_leave':
+                if modulename == 'main_app.hod_views' and view_func.__name__ not in TEACHER_ALLOWED_HOD_VIEWS:
                     return redirect(get_user_home_url(user))
             elif role == '3':  # Student
                 if modulename in (
@@ -78,7 +110,7 @@ class LoginCheckMiddleWare(MiddlewareMixin):
                     'main_app.bursar_views',
                 ):
                     return redirect(reverse('student_home'))
-            elif role == '4':  # Director of Studies (DOS)
+            elif role == '4':  # Director of Studies (DOS) (Student Affairs & Academics ONLY)
                 if modulename in (
                     'main_app.staff_views',
                     'main_app.student_views',

@@ -60,15 +60,15 @@ def get_user_notifications(user, limit=30):
     now = timezone.now()
     today = timezone.localdate()
 
-    # 1. Principal / Administrator
+    # 1. Principal / Administrator — STAFF AFFAIRS ONLY
     if role == "1":
         for alert in AIAttendanceNotification.objects.filter(
-            is_resolved=False
+            is_resolved=False, target_type="TEACHER"
         ).order_by("-created_at")[:10]:
             items.append({
                 "id": alert.id,
                 "kind": "ai_alert",
-                "category": f"AI Attendance ({alert.get_target_type_display()})",
+                "category": "Staff AI Attendance",
                 "severity": alert.severity,
                 "icon": "fa-robot",
                 "title": alert.title,
@@ -97,23 +97,6 @@ def get_user_notifications(user, limit=30):
                 "link": reverse("view_staff_leave"),
             })
 
-        for leave in LeaveReportStudent.objects.filter(
-            status=0, forwarded_to_admin=True
-        ).select_related("student__admin", "student__course").order_by("-created_at")[:8]:
-            items.append({
-                "id": leave.id,
-                "kind": "student_leave_admin",
-                "category": "Forwarded Student Leave",
-                "severity": "HIGH",
-                "icon": "fa-calendar-check",
-                "title": f"{leave.student.admin.get_full_name()} ({leave.student.course.name if leave.student.course else 'Student'})",
-                "message": f"{leave.get_leave_category_display()} ({leave.date}): {leave.message}",
-                "created_at": leave.created_at,
-                "is_unread": True,
-                "needs_action": True,
-                "link": reverse("view_student_leave"),
-            })
-
         for fb in FeedbackStaff.objects.filter(reply__in=["", None]).select_related(
             "staff__admin"
         ).order_by("-created_at")[:8]:
@@ -131,6 +114,46 @@ def get_user_notifications(user, limit=30):
                 "link": reverse("staff_feedback_message"),
             })
 
+    # 2. Director of Studies (DOS) — STUDENT AFFAIRS & ACADEMICS
+    elif role == "4":
+        for alert in AIAttendanceNotification.objects.filter(
+            is_resolved=False, target_type="STUDENT"
+        ).order_by("-created_at")[:8]:
+            items.append({
+                "id": alert.id,
+                "kind": "ai_alert",
+                "category": "Student AI Attendance",
+                "severity": alert.severity,
+                "icon": "fa-robot",
+                "title": alert.title,
+                "message": alert.message,
+                "recommendation": alert.recommendation,
+                "created_at": alert.created_at,
+                "is_unread": not alert.is_read,
+                "needs_action": True,
+                "link": reverse("admin_ai_attendance_dashboard"),
+            })
+
+        for leave in LeaveReportStudent.objects.filter(
+            status=0
+        ).select_related("student__admin", "student__course").order_by(
+            "-forwarded_to_admin", "-created_at"
+        )[:8]:
+            cat_label = "Forwarded Student Leave" if leave.forwarded_to_admin else "Student Leave Request"
+            items.append({
+                "id": leave.id,
+                "kind": "student_leave_admin",
+                "category": cat_label,
+                "severity": "HIGH",
+                "icon": "fa-calendar-check",
+                "title": f"{leave.student.admin.get_full_name()} ({leave.student.course.name if leave.student.course else 'Student'})",
+                "message": f"{leave.get_leave_category_display()} ({leave.date}): {leave.message}",
+                "created_at": leave.created_at,
+                "is_unread": True,
+                "needs_action": True,
+                "link": reverse("view_student_leave"),
+            })
+
         for fb in FeedbackStudent.objects.filter(reply__in=["", None]).select_related(
             "student__admin"
         ).order_by("-created_at")[:8]:
@@ -146,26 +169,6 @@ def get_user_notifications(user, limit=30):
                 "is_unread": True,
                 "needs_action": True,
                 "link": reverse("student_feedback_message"),
-            })
-
-    # 2. Director of Studies (DOS)
-    elif role == "4":
-        for alert in AIAttendanceNotification.objects.filter(
-            is_resolved=False
-        ).order_by("-created_at")[:8]:
-            items.append({
-                "id": alert.id,
-                "kind": "ai_alert",
-                "category": f"AI Attendance ({alert.get_target_type_display()})",
-                "severity": alert.severity,
-                "icon": "fa-robot",
-                "title": alert.title,
-                "message": alert.message,
-                "recommendation": alert.recommendation,
-                "created_at": alert.created_at,
-                "is_unread": not alert.is_read,
-                "needs_action": True,
-                "link": reverse("admin_ai_attendance_dashboard"),
             })
 
         for exam in Examination.objects.filter(
@@ -264,6 +267,23 @@ def get_user_notifications(user, limit=30):
                         "is_unread": welfare.status == "OPEN",
                         "needs_action": True,
                         "link": reverse("class_teacher_welfare"),
+                    })
+
+                for fb in FeedbackStudent.objects.filter(
+                    student__course=staff.course, reply__in=["", None]
+                ).select_related("student__admin").order_by("-created_at")[:6]:
+                    items.append({
+                        "id": fb.id,
+                        "kind": "student_feedback",
+                        "category": "Student Feedback",
+                        "severity": "MEDIUM",
+                        "icon": "fa-comments",
+                        "title": f"Feedback from {fb.student.admin.get_full_name()}",
+                        "message": fb.feedback,
+                        "created_at": fb.created_at,
+                        "is_unread": True,
+                        "needs_action": True,
+                        "link": reverse("student_feedback_message"),
                     })
 
             # Unread student private comments / replies on this teacher's assignments

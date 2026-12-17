@@ -50,8 +50,8 @@
         <!-- Hero Banner & Scan Controls -->
         <div class="ai-hero d-flex flex-wrap justify-content-between align-items-center">
             <div class="mb-2 mb-md-0">
-                <h2><i class="fas fa-robot mr-2"></i> AI Attendance Tracking &amp; Admin Alerts</h2>
-                <p>Automated risk scoring, absence pattern detection, class-skip alerts, and teacher punctuality tracking.</p>
+                <h2><i class="fas fa-robot mr-2"></i> {% if is_admin_staff_scope %}Staff Attendance &amp; Punctuality Tracker{% else %}Student AI Attendance Tracker{% endif %}</h2>
+                <p>{% if is_admin_staff_scope %}Automated staff punctuality monitoring, absence alerts, and daily teacher check-in logs.{% else %}Automated student risk scoring, absence pattern detection, and class-skip alerts.{% endif %}</p>
             </div>
             <div class="d-flex flex-wrap align-items-center" style="gap: 10px;">
                 <form method="post" action="{% url 'run_ai_attendance_scan' %}" class="form-inline">
@@ -75,7 +75,8 @@
 
         <!-- KPI Cards -->
         <div class="row mb-4">
-            <div class="col-xl-3 col-md-6 mb-3">
+            {% if not is_admin_staff_scope %}
+            <div class="col-xl-4 col-md-6 mb-3">
                 <div class="stat-card bg-grad-navy">
                     <div class="stat-body">
                         <h3>{{ avg_student_rate }}%</h3>
@@ -85,17 +86,19 @@
                     <i class="fas fa-user-graduate stat-icon"></i>
                 </div>
             </div>
-            <div class="col-xl-3 col-md-6 mb-3">
+            {% else %}
+            <div class="col-xl-4 col-md-6 mb-3">
                 <div class="stat-card bg-grad-teal">
                     <div class="stat-body">
                         <h3>{{ avg_teacher_rate }}%</h3>
-                        <p>Teacher Attendance Rate</p>
+                        <p>Staff Attendance Rate</p>
                         <div class="stat-sub">{{ teacher_profiles|length }} tracked &middot; {{ at_risk_teachers }} flagged</div>
                     </div>
                     <i class="fas fa-chalkboard-teacher stat-icon"></i>
                 </div>
             </div>
-            <div class="col-xl-3 col-md-6 mb-3">
+            {% endif %}
+            <div class="col-xl-4 col-md-6 mb-3">
                 <div class="stat-card bg-grad-amber">
                     <div class="stat-body">
                         <h3>{{ unread_alert_count }}</h3>
@@ -105,7 +108,7 @@
                     <i class="fas fa-bell stat-icon"></i>
                 </div>
             </div>
-            <div class="col-xl-3 col-md-6 mb-3">
+            <div class="col-xl-4 col-md-6 mb-3">
                 <div class="stat-card bg-grad-red">
                     <div class="stat-body">
                         <h3>{{ critical_high_count }}</h3>
@@ -126,17 +129,11 @@
                             <i class="fas fa-bell mr-2"></i> AI Attendance Notifications
                         </h3>
                         <div class="d-flex flex-wrap" style="gap: 6px;">
-                            <a href="?date={{ reference_date|date:'Y-m-d' }}&target=ALL&status={{ status_filter }}"
-                               class="btn btn-xs filter-pill {% if target_filter == 'ALL' %}btn-light text-dark{% else %}btn-outline-light{% endif %}">All</a>
-                            <a href="?date={{ reference_date|date:'Y-m-d' }}&target=STUDENT&status={{ status_filter }}"
-                               class="btn btn-xs filter-pill {% if target_filter == 'STUDENT' %}btn-light text-dark{% else %}btn-outline-light{% endif %}">Students</a>
-                            <a href="?date={{ reference_date|date:'Y-m-d' }}&target=TEACHER&status={{ status_filter }}"
-                               class="btn btn-xs filter-pill {% if target_filter == 'TEACHER' %}btn-light text-dark{% else %}btn-outline-light{% endif %}">Teachers</a>
-                            <a href="?date={{ reference_date|date:'Y-m-d' }}&target={{ target_filter }}&status=OPEN"
+                            <a href="?date={{ reference_date|date:'Y-m-d' }}&status=OPEN"
                                class="btn btn-xs filter-pill {% if status_filter == 'OPEN' %}btn-info{% else %}btn-outline-light{% endif %}">Open</a>
-                            <a href="?date={{ reference_date|date:'Y-m-d' }}&target={{ target_filter }}&status=UNREAD"
+                            <a href="?date={{ reference_date|date:'Y-m-d' }}&status=UNREAD"
                                class="btn btn-xs filter-pill {% if status_filter == 'UNREAD' %}btn-warning text-dark{% else %}btn-outline-light{% endif %}">Unread</a>
-                            <a href="?date={{ reference_date|date:'Y-m-d' }}&target={{ target_filter }}&status=RESOLVED"
+                            <a href="?date={{ reference_date|date:'Y-m-d' }}&status=RESOLVED"
                                class="btn btn-xs filter-pill {% if status_filter == 'RESOLVED' %}btn-success{% else %}btn-outline-light{% endif %}">Resolved</a>
                         </div>
                     </div>
@@ -217,9 +214,10 @@
                     </div>
                 </div>
 
+                {% if is_admin_staff_scope %}
                 <div class="card">
                     <div class="card-header grad-header-navy">
-                        <h3 class="card-title mb-0"><i class="fas fa-user-clock mr-2"></i> Log Teacher Attendance</h3>
+                        <h3 class="card-title mb-0"><i class="fas fa-user-clock mr-2"></i> Log Staff / Teacher Attendance</h3>
                     </div>
                     <div class="card-body">
                         <form method="post" action="{% url 'record_teacher_attendance' %}">
@@ -265,9 +263,11 @@
                         </form>
                     </div>
                 </div>
+                {% endif %}
             </div>
         </div>
 
+        {% if not is_admin_staff_scope %}
         <!-- Student AI Risk Table -->
         <div class="row mb-4">
             <div class="col-12">
@@ -340,6 +340,9 @@
             </div>
         </div>
 
+        {% endif %}
+
+        {% if is_admin_staff_scope %}
         <!-- Teacher AI Risk & Punctuality Table -->
         <div class="row mb-4">
             <div class="col-12">
@@ -406,6 +409,7 @@
                 </div>
             </div>
         </div>
+        {% endif %}
     </div>
 </section>
 {% endblock content %}

@@ -25,14 +25,14 @@ from django.utils import timezone
 
 
 def _build_admin_notifications(request):
+    """Build Staff-Affairs-only notifications for Principal / Administrator."""
     notifications = []
 
     for ai_alert in AIAttendanceNotification.objects.filter(
-        is_resolved=False
+        is_resolved=False, target_type='TEACHER'
     ).order_by('-created_at')[:6]:
-        target_label = ai_alert.get_target_type_display()
         notifications.append({
-            'category': f"AI Attendance ({target_label} · {ai_alert.severity})",
+            'category': f"Staff AI Attendance ({ai_alert.severity})",
             'title': ai_alert.title,
             'message': ai_alert.message,
             'created_at': ai_alert.created_at,
@@ -50,40 +50,24 @@ def _build_admin_notifications(request):
             'link': reverse('view_staff_leave'),
         })
 
-    for leave in LeaveReportStudent.objects.filter(status=0, forwarded_to_admin=True).order_by('-created_at')[:5]:
+    for message in StudentMessage.objects.filter(
+        receiver=request.user, is_read=False
+    ).exclude(sender__user_type='3').order_by('-created_at')[:5]:
         notifications.append({
-            'category': 'Student Leave',
-            'title': 'Forwarded student leave request',
-            'message': f"{leave.student.admin.get_full_name()} submitted {leave.get_leave_category_display().lower()} leave and it was forwarded to the admin.",
-            'created_at': leave.created_at,
-            'link': reverse('view_student_leave'),
-        })
-
-    for message in StudentMessage.objects.filter(receiver=request.user, is_read=False).order_by('-created_at')[:5]:
-        notifications.append({
-            'category': 'Message',
-            'title': 'New message',
+            'category': 'Staff Message',
+            'title': 'New staff message',
             'message': f"{message.sender.get_full_name()} sent a message: {message.subject}",
             'created_at': message.created_at,
-            'link': reverse('student_messages') if message.sender.user_type == '3' else reverse('view_staff_leave'),
+            'link': reverse('notification_center'),
         })
 
     for feedback in FeedbackStaff.objects.filter(reply__in=['', None]).order_by('-created_at')[:5]:
         notifications.append({
-            'category': 'Feedback',
+            'category': 'Staff Feedback',
             'title': 'Staff feedback awaiting reply',
             'message': f"{feedback.staff.admin.get_full_name()} submitted feedback.",
             'created_at': feedback.created_at,
             'link': reverse('staff_feedback_message'),
-        })
-
-    for feedback in FeedbackStudent.objects.filter(reply__in=['', None]).order_by('-created_at')[:5]:
-        notifications.append({
-            'category': 'Feedback',
-            'title': 'Student feedback awaiting reply',
-            'message': f"{feedback.student.admin.get_full_name()} submitted feedback.",
-            'created_at': feedback.created_at,
-            'link': reverse('student_feedback_message'),
         })
 
     return sorted(notifications, key=lambda item: item['created_at'], reverse=True)[:10]
@@ -95,8 +79,9 @@ def admin_home(request):
     subjects = Subject.objects.all()
     total_subject = subjects.count()
     total_course = Course.objects.all().count()
-    attendance_list = Attendance.objects.filter(subject__in=subjects)
-    total_attendance = attendance_list.count()
+    pending_staff_leaves = LeaveReportStaff.objects.filter(status=0).count()
+    pending_staff_feedback = FeedbackStaff.objects.filter(reply__in=['', None]).count()
+    class_teachers_count = Staff.objects.filter(class_teacher=True).count()
     attendance_list = []
     subject_list = []
     for subject in subjects:
@@ -104,11 +89,14 @@ def admin_home(request):
         subject_list.append(subject.name[:7])
         attendance_list.append(attendance_count)
     context = {
-        'page_title': "Administrative Dashboard",
+        'page_title': "Administrative Dashboard (Staff Affairs)",
         'total_students': total_students,
         'total_staff': total_staff,
         'total_course': total_course,
         'total_subject': total_subject,
+        'pending_staff_leaves': pending_staff_leaves,
+        'pending_staff_feedback': pending_staff_feedback,
+        'class_teachers_count': class_teachers_count,
         'subject_list': subject_list,
         'attendance_list': attendance_list,
         'admin_notifications': _build_admin_notifications(request)
@@ -306,7 +294,7 @@ def manage_staff(request):
 
 
 def print_staff_list(request):
-    if getattr(request.user, 'user_type', None) not in ('1', '4'):
+    if getattr(request.user, 'user_type', None) != '1':
         return HttpResponse("Forbidden", status=403)
 
     all_staff = Staff.objects.select_related('admin', 'course').order_by(
@@ -329,12 +317,21 @@ def manage_student(request):
 
 
 def print_student_list(request):
-    if getattr(request.user, 'user_type', None) not in ('1', '4'):
+    role = str(getattr(request.user, 'user_type', ''))
+    if role == '4':
+        students = Student.objects.select_related(
+            'admin', 'course', 'session'
+        ).order_by('admin__first_name', 'admin__last_name', 'admin__third_name')
+    elif role in ('2', '6'):
+        staff = Staff.objects.filter(admin=request.user).first()
+        course_ids = set(Subject.objects.filter(staff=staff).values_list('course_id', flat=True)) if staff else set()
+        if staff and staff.course_id:
+            course_ids.add(staff.course_id)
+        students = Student.objects.filter(course_id__in=course_ids).select_related(
+            'admin', 'course', 'session'
+        ).order_by('admin__first_name', 'admin__last_name', 'admin__third_name')
+    else:
         return HttpResponse("Forbidden", status=403)
-
-    students = Student.objects.select_related(
-        'admin', 'course', 'session'
-    ).order_by('admin__first_name', 'admin__last_name', 'admin__third_name')
     return render(request, "hod_template/print_student_list.html", {
         'students': students,
         'page_title': 'Registered Student List',
@@ -586,10 +583,30 @@ def check_email_availability(request):
         return HttpResponse(False)
 
 
+def _teacher_course_ids(user):
+    staff = Staff.objects.filter(admin=user).first()
+    if not staff:
+        return set()
+    course_ids = set(Subject.objects.filter(staff=staff).values_list('course_id', flat=True))
+    if staff.course_id:
+        course_ids.add(staff.course_id)
+    return course_ids
+
+
 @csrf_exempt
 def student_feedback_message(request):
+    role = str(getattr(request.user, 'user_type', ''))
+    if role not in ('4', '2', '6'):
+        return redirect('admin_home')
+
     if request.method != 'POST':
-        feedbacks = FeedbackStudent.objects.all()
+        if role == '4':
+            feedbacks = FeedbackStudent.objects.select_related('student__admin', 'student__session').all()
+        else:
+            course_ids = _teacher_course_ids(request.user)
+            feedbacks = FeedbackStudent.objects.filter(
+                student__course_id__in=course_ids
+            ).select_related('student__admin', 'student__session')
         context = {
             'feedbacks': feedbacks,
             'page_title': 'Student Feedback Messages'
@@ -599,6 +616,8 @@ def student_feedback_message(request):
         feedback_id = request.POST.get('id')
         try:
             feedback = get_object_or_404(FeedbackStudent, id=feedback_id)
+            if role in ('2', '6') and feedback.student.course_id not in _teacher_course_ids(request.user):
+                return HttpResponse(False)
             reply = request.POST.get('reply')
             feedback.reply = reply
             feedback.save()
@@ -661,14 +680,19 @@ def view_staff_leave(request):
 
 @csrf_exempt
 def view_student_leave(request):
+    role = str(getattr(request.user, 'user_type', ''))
     if request.method != 'POST':
-        if getattr(request.user, 'user_type', None) == '1':
-            allLeave = LeaveReportStudent.objects.all()
-        elif getattr(request.user, 'user_type', None) in ('2', '6'):
+        if role == '4':
+            allLeave = LeaveReportStudent.objects.select_related(
+                'student__admin', 'student__course'
+            ).order_by('-forwarded_to_admin', '-created_at')
+        elif role in ('2', '6'):
             staff = get_object_or_404(Staff, admin=request.user)
-            allLeave = LeaveReportStudent.objects.filter(student__course=staff.course)
+            allLeave = LeaveReportStudent.objects.filter(student__course=staff.course).select_related(
+                'student__admin', 'student__course'
+            )
         else:
-            return redirect('login_page')
+            return redirect('admin_home' if role == '1' else 'login_page')
 
         context = {
             'allLeave': allLeave,
@@ -677,9 +701,9 @@ def view_student_leave(request):
         return render(request, "hod_template/student_leave_view.html", context)
     else:
         leave = get_object_or_404(LeaveReportStudent, id=request.POST.get('id'))
-        if getattr(request.user, 'user_type', None) == '1':
+        if role == '4':
             allowed = True
-        elif getattr(request.user, 'user_type', None) in ('2', '6'):
+        elif role in ('2', '6'):
             staff = get_object_or_404(Staff, admin=request.user)
             allowed = staff.class_teacher and leave.student.course == staff.course
         else:
@@ -689,7 +713,7 @@ def view_student_leave(request):
             return HttpResponse(False)
 
         status = request.POST.get('status')
-        if status == 'forward':
+        if status == 'forward' and role in ('2', '6'):
             leave.status = 0
             leave.forwarded_to_admin = True
             leave.save()
@@ -820,7 +844,9 @@ def admin_view_profile(request):
 
 
 def admin_notify_staff(request):
-    staff = CustomUser.objects.filter(user_type=2)
+    staff = CustomUser.objects.filter(user_type__in=['2', '6']).order_by(
+        'first_name', 'last_name', 'third_name'
+    )
     context = {
         'page_title': "Send Notifications To Staff",
         'allStaff': staff
@@ -829,7 +855,18 @@ def admin_notify_staff(request):
 
 
 def admin_notify_student(request):
-    student = CustomUser.objects.filter(user_type=3)
+    role = str(getattr(request.user, 'user_type', ''))
+    if role == '4':
+        student = CustomUser.objects.filter(user_type=3).order_by(
+            'first_name', 'last_name', 'third_name'
+        )
+    elif role in ('2', '6'):
+        course_ids = _teacher_course_ids(request.user)
+        student = CustomUser.objects.filter(
+            user_type=3, student__course_id__in=course_ids
+        ).order_by('first_name', 'last_name', 'third_name')
+    else:
+        return redirect('admin_home')
     context = {
         'page_title': "Send Notifications To Students",
         'students': student
@@ -839,9 +876,14 @@ def admin_notify_student(request):
 
 @csrf_exempt
 def send_student_notification(request):
+    role = str(getattr(request.user, 'user_type', ''))
+    if role not in ('4', '2', '6'):
+        return HttpResponse("False")
     id = request.POST.get('id')
     message = request.POST.get('message')
     student = get_object_or_404(Student, admin_id=id)
+    if role in ('2', '6') and student.course_id not in _teacher_course_ids(request.user):
+        return HttpResponse("False")
     try:
         url = "https://fcm.googleapis.com/fcm/send"
         body = {
@@ -935,20 +977,23 @@ def delete_session(request, session_id):
 
 
 def admin_ai_attendance_dashboard(request):
-    """Admin AI Attendance Tracker for both students and teachers."""
+    """Role-scoped AI Attendance Tracker: Admin ('1') sees Staff/Teachers ONLY; DOS ('4') sees Students ONLY."""
+    role = str(getattr(request.user, 'user_type', ''))
+    is_admin_staff_scope = (role == '1')
+    scoped_target_type = 'TEACHER' if is_admin_staff_scope else 'STUDENT'
+
     date_param = request.GET.get('date', '').strip()
     ref_date = parse_date(date_param) if date_param else timezone.localdate()
     if not ref_date:
         ref_date = timezone.localdate()
 
-    target_filter = request.GET.get('target', 'ALL').upper()
+    target_filter = scoped_target_type
     status_filter = request.GET.get('status', 'OPEN').upper()
 
-    notifications_qs = AIAttendanceNotification.objects.select_related(
+    base_qs = AIAttendanceNotification.objects.filter(target_type=scoped_target_type)
+    notifications_qs = base_qs.select_related(
         'student__admin', 'student__course', 'staff__admin', 'staff__course', 'resolved_by'
     )
-    if target_filter in ('STUDENT', 'TEACHER', 'SYSTEM'):
-        notifications_qs = notifications_qs.filter(target_type=target_filter)
 
     if status_filter == 'UNREAD':
         notifications_qs = notifications_qs.filter(is_read=False, is_resolved=False)
@@ -958,39 +1003,50 @@ def admin_ai_attendance_dashboard(request):
         notifications_qs = notifications_qs.filter(is_resolved=False)
 
     summary = get_ai_dashboard_summary(reference_date=ref_date)
-    all_staff = Staff.objects.select_related('admin', 'course').order_by(
-        'admin__first_name', 'admin__last_name', 'admin__third_name'
-    )
-    today_teacher_records = {
-        rec.staff_id: rec
-        for rec in TeacherAttendance.objects.filter(date=ref_date)
-    }
-    staff_attendance_rows = [
-        {
-            'staff': staff_member,
-            'record': today_teacher_records.get(staff_member.id),
+    staff_attendance_rows = []
+    if is_admin_staff_scope:
+        all_staff = Staff.objects.select_related('admin', 'course').order_by(
+            'admin__first_name', 'admin__last_name', 'admin__third_name'
+        )
+        today_teacher_records = {
+            rec.staff_id: rec
+            for rec in TeacherAttendance.objects.filter(date=ref_date)
         }
-        for staff_member in all_staff
-    ]
+        staff_attendance_rows = [
+            {
+                'staff': staff_member,
+                'record': today_teacher_records.get(staff_member.id),
+            }
+            for staff_member in all_staff
+        ]
+
+    scoped_profiles = summary['teacher_profiles'] if is_admin_staff_scope else summary['student_profiles']
+    scoped_risk_distribution = {
+        'LOW': sum(1 for p in scoped_profiles if p['risk_level'] == 'LOW'),
+        'MEDIUM': sum(1 for p in scoped_profiles if p['risk_level'] == 'MEDIUM'),
+        'HIGH': sum(1 for p in scoped_profiles if p['risk_level'] == 'HIGH'),
+        'CRITICAL': sum(1 for p in scoped_profiles if p['risk_level'] == 'CRITICAL'),
+    }
 
     context = {
-        'page_title': 'AI Attendance Tracker',
+        'page_title': 'Staff AI Attendance Tracker' if is_admin_staff_scope else 'Student AI Attendance Tracker',
+        'is_admin_staff_scope': is_admin_staff_scope,
         'reference_date': ref_date,
         'target_filter': target_filter,
         'status_filter': status_filter,
         'ai_notifications': notifications_qs[:50],
-        'open_alert_count': AIAttendanceNotification.objects.filter(is_resolved=False).count(),
-        'unread_alert_count': AIAttendanceNotification.objects.filter(is_read=False, is_resolved=False).count(),
-        'critical_high_count': AIAttendanceNotification.objects.filter(
+        'open_alert_count': base_qs.filter(is_resolved=False).count(),
+        'unread_alert_count': base_qs.filter(is_read=False, is_resolved=False).count(),
+        'critical_high_count': base_qs.filter(
             is_resolved=False, severity__in=['HIGH', 'CRITICAL']
         ).count(),
-        'student_profiles': summary['student_profiles'],
-        'teacher_profiles': summary['teacher_profiles'],
+        'student_profiles': [] if is_admin_staff_scope else summary['student_profiles'],
+        'teacher_profiles': summary['teacher_profiles'] if is_admin_staff_scope else [],
         'avg_student_rate': summary['avg_student_rate'],
         'avg_teacher_rate': summary['avg_teacher_rate'],
         'at_risk_students': summary['at_risk_students'],
         'at_risk_teachers': summary['at_risk_teachers'],
-        'risk_distribution': summary['risk_distribution'],
+        'risk_distribution': scoped_risk_distribution,
         'staff_attendance_rows': staff_attendance_rows,
         'late_cutoff': TEACHER_LATE_CUTOFF.strftime('%H:%M'),
     }
@@ -1079,7 +1135,9 @@ def record_teacher_attendance(request):
 
 @require_POST
 def mark_ai_notification_read(request, notification_id):
-    notification = get_object_or_404(AIAttendanceNotification, id=notification_id)
+    role = str(getattr(request.user, 'user_type', ''))
+    expected_target = 'TEACHER' if role == '1' else 'STUDENT'
+    notification = get_object_or_404(AIAttendanceNotification, id=notification_id, target_type=expected_target)
     notification.is_read = True
     notification.save(update_fields=['is_read', 'updated_at'])
     if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
@@ -1089,7 +1147,9 @@ def mark_ai_notification_read(request, notification_id):
 
 @require_POST
 def resolve_ai_notification(request, notification_id):
-    notification = get_object_or_404(AIAttendanceNotification, id=notification_id)
+    role = str(getattr(request.user, 'user_type', ''))
+    expected_target = 'TEACHER' if role == '1' else 'STUDENT'
+    notification = get_object_or_404(AIAttendanceNotification, id=notification_id, target_type=expected_target)
     notification.is_read = True
     notification.is_resolved = True
     notification.resolved_by = request.user
@@ -1103,7 +1163,11 @@ def resolve_ai_notification(request, notification_id):
 
 @require_POST
 def mark_all_ai_notifications_read(request):
-    AIAttendanceNotification.objects.filter(is_read=False).update(is_read=True)
+    role = str(getattr(request.user, 'user_type', ''))
+    expected_target = 'TEACHER' if role == '1' else 'STUDENT'
+    AIAttendanceNotification.objects.filter(
+        is_read=False, target_type=expected_target
+    ).update(is_read=True)
     messages.success(request, "All AI attendance notifications marked as read.")
     return redirect(request.META.get('HTTP_REFERER') or reverse('admin_ai_attendance_dashboard'))
 

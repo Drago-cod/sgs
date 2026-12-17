@@ -209,8 +209,14 @@ def notification_quick_respond(request):
     next_url = request.POST.get("next") or reverse("notification_center")
 
     if action == "mark_all_read":
-        if role in ("1", "4"):
-            AIAttendanceNotification.objects.filter(is_read=False).update(is_read=True)
+        if role == "1":
+            AIAttendanceNotification.objects.filter(
+                is_read=False, target_type="TEACHER"
+            ).update(is_read=True)
+        elif role == "4":
+            AIAttendanceNotification.objects.filter(
+                is_read=False, target_type="STUDENT"
+            ).update(is_read=True)
         elif role in ("2", "6"):
             staff = Staff.objects.filter(admin=request.user).first()
             if staff:
@@ -230,13 +236,15 @@ def notification_quick_respond(request):
         return redirect(next_url)
 
     if action == "read_ai_alert" and role in ("1", "4"):
-        alert = get_object_or_404(AIAttendanceNotification, id=item_id)
+        expected_target = "TEACHER" if role == "1" else "STUDENT"
+        alert = get_object_or_404(AIAttendanceNotification, id=item_id, target_type=expected_target)
         alert.is_read = True
         alert.save(update_fields=["is_read", "updated_at"])
         messages.success(request, f"Marked alert as read: {alert.title}")
 
     elif action == "resolve_ai_alert" and role in ("1", "4"):
-        alert = get_object_or_404(AIAttendanceNotification, id=item_id)
+        expected_target = "TEACHER" if role == "1" else "STUDENT"
+        alert = get_object_or_404(AIAttendanceNotification, id=item_id, target_type=expected_target)
         alert.is_read = True
         alert.is_resolved = True
         alert.resolved_by = request.user
@@ -252,20 +260,20 @@ def notification_quick_respond(request):
         label = "Approved" if leave.status == 1 else "Rejected"
         messages.success(request, f"{label} leave request for {leave.staff.admin.get_full_name()}.")
 
-    elif action == "decide_student_leave" and role in ("1", "2", "6"):
+    elif action == "decide_student_leave" and role in ("4", "2", "6"):
         leave = get_object_or_404(LeaveReportStudent, id=item_id)
         decision = request.POST.get("decision")
-        allowed = role == "1"
+        allowed = role == "4"
         if role in ("2", "6"):
             staff = Staff.objects.filter(admin=request.user).first()
             allowed = bool(staff and staff.class_teacher and leave.student.course_id == staff.course_id)
         if not allowed:
             messages.error(request, "You are not authorized to respond to this leave request.")
-        elif decision == "forward":
+        elif decision == "forward" and role in ("2", "6"):
             leave.status = 0
             leave.forwarded_to_admin = True
             leave.save(update_fields=["status", "forwarded_to_admin", "updated_at"])
-            messages.success(request, f"Forwarded {leave.student.admin.get_full_name()}'s leave request to Principal.")
+            messages.success(request, f"Forwarded {leave.student.admin.get_full_name()}'s leave request to Director of Studies (DOS).")
         else:
             leave.status = 1 if decision == "approve" else -1
             leave.forwarded_to_admin = False
@@ -283,15 +291,27 @@ def notification_quick_respond(request):
             fb.save(update_fields=["reply", "updated_at"])
             messages.success(request, f"Reply sent to {fb.staff.admin.get_full_name()}.")
 
-    elif action == "reply_student_feedback" and role == "1":
+    elif action == "reply_student_feedback" and role in ("4", "2", "6"):
         fb = get_object_or_404(FeedbackStudent, id=item_id)
-        reply_text = request.POST.get("reply", "").strip()
-        if not reply_text:
-            messages.error(request, "Please enter a reply message.")
+        allowed = role == "4"
+        if role in ("2", "6"):
+            staff = Staff.objects.filter(admin=request.user).first()
+            taught_course_ids = set(
+                Subject.objects.filter(staff=staff).values_list("course_id", flat=True)
+            ) if staff else set()
+            if staff and staff.course_id:
+                taught_course_ids.add(staff.course_id)
+            allowed = fb.student.course_id in taught_course_ids
+        if not allowed:
+            messages.error(request, "You are not authorized to reply to this student feedback.")
         else:
-            fb.reply = reply_text
-            fb.save(update_fields=["reply", "updated_at"])
-            messages.success(request, f"Reply sent to {fb.student.admin.get_full_name()}.")
+            reply_text = request.POST.get("reply", "").strip()
+            if not reply_text:
+                messages.error(request, "Please enter a reply message.")
+            else:
+                fb.reply = reply_text
+                fb.save(update_fields=["reply", "updated_at"])
+                messages.success(request, f"Reply sent to {fb.student.admin.get_full_name()}.")
 
     elif action == "reply_message":
         original = get_object_or_404(StudentMessage, id=item_id, receiver=request.user)
@@ -323,7 +343,7 @@ def notification_quick_respond(request):
                 record.save()
                 messages.success(request, f"Updated welfare case for {record.student.admin.get_full_name()}.")
 
-    elif action == "update_exam_status" and role in ("1", "4"):
+    elif action == "update_exam_status" and role == "4":
         exam = get_object_or_404(Examination, id=item_id)
         new_status = request.POST.get("status", "").upper()
         if new_status in {c[0] for c in Examination.STATUS_CHOICES}:

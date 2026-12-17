@@ -41,7 +41,7 @@
         </div>
 
         <div class="row">
-            <div class="col-lg-6 mb-3">
+            <div class="col-12 mb-3">
                 <div class="card">
                     <div class="card-header bg-gradient-navy"><h3 class="card-title mb-0">Subjects &amp; Assigned Teachers</h3></div>
                     <div class="card-body table-responsive p-0">
@@ -56,44 +56,6 @@
                                 </tr>
                                 {% empty %}
                                 <tr><td colspan="3" class="text-center text-muted py-3">No subjects yet.</td></tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-lg-6 mb-3">
-                <div class="card">
-                    <div class="card-header bg-gradient-teal"><h3 class="card-title mb-0">Class Teacher Assignments</h3></div>
-                    <div class="card-body table-responsive p-0">
-                        <table class="table table-hover mb-0">
-                            <thead><tr><th>Teacher</th><th>Class</th><th>Role</th><th>Action</th></tr></thead>
-                            <tbody>
-                                {% for st in staff_list %}
-                                <tr>
-                                    <td>{{ st.admin.get_full_name }}</td>
-                                    <td>{{ st.course.name|default:"—" }}</td>
-                                    <td>
-                                        {% if st.class_teacher %}
-                                        <span class="badge badge-success">Class Teacher</span>
-                                        {% else %}
-                                        <span class="badge badge-secondary">Subject Teacher</span>
-                                        {% endif %}
-                                    </td>
-                                    <td>
-                                        <form method="post">
-                                            {% csrf_token %}
-                                            <input type="hidden" name="action" value="toggle_class_teacher">
-                                            <input type="hidden" name="staff_id" value="{{ st.id }}">
-                                            <button type="submit" class="btn btn-xs {% if st.class_teacher %}btn-outline-danger{% else %}btn-outline-success{% endif %}">
-                                                {% if st.class_teacher %}Remove{% else %}Assign{% endif %}
-                                            </button>
-                                        </form>
-                                    </td>
-                                </tr>
-                                {% empty %}
-                                <tr><td colspan="4" class="text-center text-muted py-3">No teachers found.</td></tr>
                                 {% endfor %}
                             </tbody>
                         </table>

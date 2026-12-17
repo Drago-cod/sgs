@@ -35,9 +35,15 @@ def ai_attendance_alerts(request):
         context["nav_notifications"] = all_notifs[:6]
         context["nav_unread_count"] = sum(1 for n in all_notifs if n["is_unread"])
 
-        if role in ("1", "4"):
+        if role == "1":
             unread_qs = AIAttendanceNotification.objects.filter(
-                is_read=False, is_resolved=False
+                is_read=False, is_resolved=False, target_type="TEACHER"
+            ).order_by("-created_at")
+            context["ai_unread_count"] = unread_qs.count()
+            context["ai_recent_alerts"] = list(unread_qs[:6])
+        elif role == "4":
+            unread_qs = AIAttendanceNotification.objects.filter(
+                is_read=False, is_resolved=False, target_type="STUDENT"
             ).order_by("-created_at")
             context["ai_unread_count"] = unread_qs.count()
             context["ai_recent_alerts"] = list(unread_qs[:6])
