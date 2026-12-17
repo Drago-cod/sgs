@@ -788,6 +788,159 @@ class SixUserRolesTests(TestCase):
         self.assertContains(rep_sports, pay_sports.receipt_number)
         self.assertNotContains(rep_sports, pay_uniform.receipt_number)
 
+    def test_teacher_class_code_qr_student_checkin_dos_and_admin_report_flow(self):
+        from .models import LessonAttendanceSession
+
+        # Add a second student in the SAME class (will miss class) and a student in ANOTHER class
+        absent_user = CustomUser.objects.create_user(
+            email="absent.peer@test.com", password="password123", user_type="3",
+            first_name="Samuel", last_name="Missed", gender="M", address="Dorm C",
+        )
+        absent_student = Student.objects.get(admin=absent_user)
+        absent_student.course = self.course
+        absent_student.session = self.session
+        absent_student.save()
+
+        other_course = Course.objects.create(name="Form Four")
+        other_user = CustomUser.objects.create_user(
+            email="other.class@test.com", password="password123", user_type="3",
+            first_name="Ruth", last_name="OtherClass", gender="F", address="Dorm D",
+        )
+        other_student = Student.objects.get(admin=other_user)
+        other_student.course = other_course
+        other_student.session = self.session
+        other_student.save()
+
+        # 1. Teacher generates a class-specific attendance code & QR for their lesson
+        self.client.force_login(self.subject_teacher_user)
+        gen_resp = self.client.post(
+            reverse("staff_generate_attendance_code"),
+            {
+                "subject": self.subject.id,
+                "session": self.session.id,
+                "date": date.today().isoformat(),
+                "lesson_topic": "Osmosis and Diffusion",
+                "lesson_notes": "Practical demonstration with potato strips.",
+                "duration_minutes": "30",
+            },
+        )
+        self.assertEqual(gen_resp.status_code, 302)
+        lesson = LessonAttendanceSession.objects.get(lesson_topic="Osmosis and Diffusion")
+        self.assertTrue(lesson.is_accepting_checkins)
+        self.assertEqual(lesson.total_students, 2)
+        self.assertEqual(lesson.attended_count, 0)
+        self.assertEqual(lesson.missed_count, 2)
+
+        # Verify QR SVG endpoint & live status JSON endpoint
+        qr_resp = self.client.get(reverse("staff_attendance_code_qr", args=[lesson.id]))
+        self.assertEqual(qr_resp.status_code, 200)
+        self.assertEqual(qr_resp["Content-Type"], "image/svg+xml")
+        self.assertIn(b"<svg", qr_resp.content)
+
+        # Enrolled students received notification containing the shared class code
+        self.assertTrue(
+            NotificationStudent.objects.filter(
+                student=self.student, message__icontains=lesson.code
+            ).exists()
+        )
+
+        # 2. Student from ANOTHER class cannot check in with this class's code
+        self.client.force_login(other_user)
+        wrong_resp = self.client.post(
+            reverse("student_attendance_checkin"),
+            {"code": lesson.code},
+            follow=True,
+        )
+        self.assertEqual(wrong_resp.status_code, 200)
+        self.assertFalse(
+            AttendanceReport.objects.filter(
+                attendance=lesson.attendance, student=other_student
+            ).exists()
+        )
+
+        # 3. Enrolled student scans/enters the class code to mark attendance
+        self.client.force_login(self.student_user)
+        ok_checkin = self.client.post(
+            reverse("student_attendance_checkin"),
+            {"code": lesson.code},
+            follow=True,
+        )
+        self.assertEqual(ok_checkin.status_code, 200)
+        self.assertContains(ok_checkin, "Osmosis and Diffusion")
+        self.assertTrue(
+            AttendanceReport.objects.filter(
+                attendance=lesson.attendance,
+                student=self.student,
+                attendance_status="PRESENT",
+                status=True,
+            ).exists()
+        )
+        lesson.refresh_from_db()
+        self.assertEqual(lesson.attended_count, 1)
+        self.assertEqual(lesson.missed_count, 1)
+
+        # 4. Teacher closes attendance & sends report to DOS (non-attendee automatically marked ABSENT)
+        self.client.force_login(self.subject_teacher_user)
+        close_resp = self.client.post(reverse("staff_close_and_send_to_dos", args=[lesson.id]))
+        self.assertEqual(close_resp.status_code, 302)
+        lesson.refresh_from_db()
+        self.assertEqual(lesson.report_status, "SUBMITTED_TO_DOS")
+        self.assertFalse(lesson.is_active)
+        self.assertEqual(lesson.attended_count, 1)
+        self.assertEqual(lesson.missed_count, 1)
+        self.assertTrue(
+            AttendanceReport.objects.filter(
+                attendance=lesson.attendance,
+                student=absent_student,
+                attendance_status="ABSENT",
+                status=False,
+            ).exists()
+        )
+
+        # Admin does NOT see the report before DOS forwards it
+        self.client.force_login(self.principal)
+        admin_before = self.client.get(reverse("admin_teacher_lesson_reports"))
+        self.assertEqual(admin_before.status_code, 200)
+        self.assertNotContains(admin_before, "Osmosis and Diffusion")
+
+        # 5. DOS views the teacher's lesson report (lesson taught, attended=1, missed=1) & forwards to Admin
+        self.client.force_login(self.dos)
+        dos_page = self.client.get(reverse("dos_lesson_attendance_reports"))
+        self.assertEqual(dos_page.status_code, 200)
+        self.assertContains(dos_page, "Osmosis and Diffusion")
+        self.assertContains(dos_page, "Attended: 1")
+        self.assertContains(dos_page, "Missed: 1")
+        self.assertContains(dos_page, "Samuel Missed")
+
+        fwd_resp = self.client.post(
+            reverse("dos_forward_lesson_report_to_admin", args=[lesson.id]),
+            {"dos_remarks": "Lesson delivered on schedule; 1 student absent."},
+        )
+        self.assertEqual(fwd_resp.status_code, 302)
+        lesson.refresh_from_db()
+        self.assertEqual(lesson.report_status, "FORWARDED_TO_ADMIN")
+        self.assertEqual(lesson.forwarded_by_dos, self.dos)
+
+        # 6. Admin receives the specific teacher's forwarded report showing lesson taught, attended, missed & acknowledges it
+        self.client.force_login(self.principal)
+        admin_page = self.client.get(
+            reverse("admin_teacher_lesson_reports") + f"?teacher={self.subject_teacher.id}"
+        )
+        self.assertEqual(admin_page.status_code, 200)
+        self.assertContains(admin_page, self.subject_teacher.admin.get_full_name())
+        self.assertContains(admin_page, "Osmosis and Diffusion")
+        self.assertContains(admin_page, "1 / 2")
+        self.assertContains(admin_page, "Lesson delivered on schedule; 1 student absent.")
+
+        ack_resp = self.client.post(
+            reverse("admin_acknowledge_lesson_report", args=[lesson.id]),
+            {"admin_notes": "Well done, noted."},
+        )
+        self.assertEqual(ack_resp.status_code, 302)
+        lesson.refresh_from_db()
+        self.assertTrue(lesson.admin_acknowledged)
+        self.assertEqual(lesson.admin_notes, "Well done, noted.")
+
     def test_notification_center_and_quick_responses_across_roles(self):
         # Student sends feedback and a message to Class Teacher
         fb = FeedbackStudent.objects.create(
