@@ -37,6 +37,7 @@ from .models import (
     Subject,
     TeacherAttendance,
     TeacherPerformanceFeedback,
+    TimetableEntry,
 )
 from .ai_attendance import TEACHER_LATE_CUTOFF, analyze_teacher_attendance
 from .notifications import get_user_notifications
@@ -448,6 +449,270 @@ def reception_attendance_kiosk(request):
         "feedback_error": feedback_error,
     }
     return render(request, "main_app/reception_attendance_kiosk.html", context)
+
+
+def reception_ai_chat(request):
+    """
+    Real-time interactive AI Reception Assistant for JASS Staff, DOS, and Bursar.
+    Answers live reception status, staff check-in/out inquiries, today's teaching timetable,
+    school policies, and assists staff with 1-click form pre-fill.
+    """
+    if request.method != "POST":
+        return JsonResponse({"error": "POST required."}, status=405)
+
+    try:
+        payload = json.loads(request.body.decode("utf-8") or "{}")
+    except (ValueError, TypeError):
+        payload = {}
+
+    message = (payload.get("message") or "").strip()
+    selected_user_id = str(payload.get("selected_user_id") or "").strip()
+    if not message:
+        return JsonResponse({"error": "Please enter a message."}, status=400)
+
+    q = message.lower()
+    today = timezone.localdate()
+    now_local = timezone.localtime(timezone.now())
+    hr = now_local.hour
+    greeting_word = "Good morning" if hr < 12 else ("Good afternoon" if hr < 17 else "Good evening")
+
+    # Gather live today's reception stats
+    today_logs = list(
+        ReceptionAttendanceLog.objects.filter(date=today).select_related("user")
+    )
+    checked_in = [r for r in today_logs if r.check_in_time]
+    checked_out = [r for r in today_logs if r.check_out_time]
+    on_campus = [r for r in today_logs if r.check_in_time and not r.check_out_time]
+    late_logs = [r for r in today_logs if r.status == "LATE"]
+
+    # Detect if a specific eligible staff/DOS/Bursar was mentioned or currently selected
+    eligible_users = list(
+        CustomUser.objects.filter(user_type__in=RECEPTION_ELIGIBLE_ROLES).order_by(
+            "first_name", "last_name", "third_name"
+        )
+    )
+    mentioned_user = None
+    for u in eligible_users:
+        full_name = (u.get_full_name() or "").strip()
+        first = (u.first_name or "").strip().lower()
+        last = (u.last_name or "").strip().lower()
+        if full_name and full_name.lower() in q:
+            mentioned_user = u
+            break
+        if len(first) >= 3 and first in q:
+            mentioned_user = u
+            break
+        if len(last) >= 3 and last in q:
+            mentioned_user = u
+            break
+
+    if not mentioned_user and selected_user_id.isdigit():
+        mentioned_user = next((u for u in eligible_users if str(u.id) == selected_user_id), None)
+
+    prefill_user = None
+    if mentioned_user:
+        prefill_user = {
+            "id": str(mentioned_user.id),
+            "name": mentioned_user.get_full_name(),
+            "role": mentioned_user.get_user_type_display(),
+        }
+
+    weekday_map = {0: "MON", 1: "TUE", 2: "WED", 3: "THU", 4: "FRI", 5: "SAT", 6: "SUN"}
+    today_day_code = weekday_map.get(today.weekday(), "MON")
+
+    suggestions = [
+        "Who is on campus right now?",
+        "What is the punctuality cutoff?",
+        "How do I check in or out?",
+        "Where are reception logs sent?",
+    ]
+
+    # Route conversational intents using real live data
+    cleaned_q = q.strip(" !.?,")
+    if (
+        cleaned_q in ("hi", "hello", "hey", "greetings")
+        or (any(k in q for k in ("hello", "hi ", "hey", "good morning", "good afternoon", "good evening", "how are you")) and len(q.split()) <= 6)
+    ):
+        name_part = f", {mentioned_user.first_name}" if mentioned_user else ""
+        reply = (
+            f"{greeting_word}{name_part}! Welcome to Juba Adventist Secondary School Reception. "
+            f"Right now it is {now_local.strftime('%H:%M')} — {len(on_campus)} staff member(s) are currently on campus "
+            f"out of {len(checked_in)} checked in today. How may I assist you with check-in, check-out, or today's schedule?"
+        )
+        suggestions = ["Help me check in", "Who is on campus now?", "My classes today", "Punctuality cutoff time"]
+
+    elif any(k in q for k in ("thank", "thanks", "appreciate", "goodbye", "bye", "have a great", "have a nice")):
+        name_part = f", {mentioned_user.first_name}" if mentioned_user else ""
+        reply = (
+            f"You're very welcome{name_part}! Wishing you a productive and wonderful day at Juba Adventist Secondary School. "
+            f"I'm right here at the reception desk whenever you need assistance."
+        )
+        suggestions = ["Who is on campus now?", "Help me check out", "My classes today"]
+
+    elif any(k in q for k in ("cutoff", "punctuality", "what time", "deadline", "marked late")):
+        reply = (
+            f"The official staff punctuality cutoff is {TEACHER_LATE_CUTOFF.strftime('%H:%M')}. "
+            f"Check-ins at or before {TEACHER_LATE_CUTOFF.strftime('%H:%M')} are marked 'On Time', "
+            f"while arrivals after {TEACHER_LATE_CUTOFF.strftime('%H:%M')} are flagged 'Late' and synced to the AI Attendance Tracker."
+        )
+        suggestions = ["Who is on campus now?", "Where are reception logs sent?", "How do I apply for leave?"]
+
+    elif any(k in q for k in ("on campus", "who is in", "who has checked in", "how many staff", "attendance today", "summary", "present today", "who is late", "late arrivals")):
+        if checked_in:
+            on_campus_names = ", ".join(r.user.get_full_name() for r in on_campus[:8]) or "None right now"
+            late_note = f" Late arrivals: {len(late_logs)}." if late_logs else " Zero late arrivals today!"
+            reply = (
+                f"Live Reception Summary for {today.strftime('%b %d, %Y')}:\n"
+                f"• Checked in today: {len(checked_in)}\n"
+                f"• Currently on campus: {len(on_campus)} ({on_campus_names})\n"
+                f"• Checked out: {len(checked_out)}\n"
+                f"• Punctuality:{late_note}"
+            )
+        else:
+            reply = (
+                f"No staff members have checked in at reception yet today ({today.strftime('%b %d, %Y')}). "
+                f"The punctuality cutoff is {TEACHER_LATE_CUTOFF.strftime('%H:%M')}. You can be the first to sign in!"
+            )
+        suggestions = ["Help me check in", "Where are logs sent?", "School contact info"]
+
+    elif any(k in q for k in ("schedule", "timetable", "class today", "classes today", "lessons today", "teaching today")):
+        if mentioned_user and str(mentioned_user.user_type) in ("2", "6"):
+            staff_obj = Staff.objects.filter(admin=mentioned_user).first()
+            slots = list(
+                TimetableEntry.objects.filter(
+                    subject__staff=staff_obj, day_of_week=today_day_code
+                ).select_related("subject", "course").order_by("start_time")
+            ) if staff_obj else []
+            if slots:
+                lines = [
+                    f"• {s.start_time.strftime('%H:%M')}–{s.end_time.strftime('%H:%M')}: {s.subject.name} ({s.course.name})"
+                    + (f" — Room {s.room}" if s.room else "")
+                    for s in slots
+                ]
+                reply = f"Here is {mentioned_user.get_full_name()}'s timetable for today ({today.strftime('%A')}):\n" + "\n".join(lines)
+            else:
+                all_subjects = list(Subject.objects.filter(staff=staff_obj).select_related("course")) if staff_obj else []
+                subj_str = ", ".join(f"{s.name} ({s.course.name})" for s in all_subjects[:5]) or "no assigned subjects yet"
+                reply = (
+                    f"{mentioned_user.get_full_name()} has no timetable slots scheduled specifically for {today.strftime('%A')}. "
+                    f"Assigned subjects: {subj_str}."
+                )
+        else:
+            reply = (
+                "Tell me your name (or select yourself in the Check-In form on the left) and ask "
+                "'What are my classes today?' — I'll pull up your exact timetable for today!"
+            )
+        suggestions = ["Check my arrival status", "How to take class QR attendance?", "Who is on campus now?"]
+
+    elif any(k in q for k in ("my status", "arrival status", "checked in", "did i check", "has ", "status for")) and mentioned_user:
+        rec = next((r for r in today_logs if r.user_id == mentioned_user.id), None)
+        if rec and rec.check_in_time:
+            in_t = rec.check_in_time.strftime("%H:%M")
+            if rec.check_out_time:
+                reply = (
+                    f"{mentioned_user.get_full_name()} ({mentioned_user.get_user_type_display()}) checked in at {in_t} "
+                    f"({rec.get_status_display()}) and checked out at {rec.check_out_time.strftime('%H:%M')} "
+                    f"(Total duration: {rec.duration_display})."
+                )
+            else:
+                reply = (
+                    f"{mentioned_user.get_full_name()} ({mentioned_user.get_user_type_display()}) checked in today at {in_t} "
+                    f"({rec.get_status_display()}) and is currently on campus. Ready to check out when your shift ends!"
+                )
+        else:
+            reply = (
+                f"{mentioned_user.get_full_name()} has not checked in at reception yet today. "
+                f"I've selected {mentioned_user.get_full_name()} in the form on the left — just enter your password and click Check In!"
+            )
+        suggestions = ["My classes today", "Who is on campus now?", "Where are reception logs sent?"]
+
+    elif any(k in q for k in ("help me check", "i am ", "i'm ", "sign in", "check in", "check out", "sign out")):
+        if mentioned_user:
+            rec = next((r for r in today_logs if r.user_id == mentioned_user.id), None)
+            if rec and rec.check_in_time and not rec.check_out_time:
+                reply = (
+                    f"Welcome back, {mentioned_user.get_full_name()}! You checked in at {rec.check_in_time.strftime('%H:%M')}. "
+                    f"I've selected your name in the form — enter your password and click 'Check Out' to log your departure."
+                )
+            else:
+                reply = (
+                    f"{greeting_word}, {mentioned_user.get_full_name()}! I've selected your name in the reception form on the left. "
+                    f"Simply enter your password and tap 'Check In' — your timestamp will be recorded instantly."
+                )
+        else:
+            reply = (
+                "Checking in or out takes 5 seconds:\n"
+                "1. Start typing your name in 'Type Your Name or Email' (or pick from the dropdown).\n"
+                "2. Enter your account password to verify your identity.\n"
+                "3. Tap green 'Check In' on arrival or navy 'Check Out' when leaving."
+            )
+        suggestions = ["Who is on campus now?", "Punctuality cutoff time", "Where are reception logs sent?"]
+
+    elif any(k in q for k in ("cutoff", "late", "punctuality", "what time", "deadline")):
+        reply = (
+            f"The official staff punctuality cutoff is {TEACHER_LATE_CUTOFF.strftime('%H:%M')}. "
+            f"Check-ins at or before {TEACHER_LATE_CUTOFF.strftime('%H:%M')} are marked 'On Time', "
+            f"while arrivals after {TEACHER_LATE_CUTOFF.strftime('%H:%M')} are flagged 'Late' and synced to the AI Attendance Tracker."
+        )
+        suggestions = ["Who is on campus now?", "Where are reception logs sent?", "How do I apply for leave?"]
+
+    elif any(k in q for k in ("where", "sent", "report", "who sees", "dos", "admin", "bursar")):
+        reply = (
+            "Reception sign-in & sign-out records are automatically routed by role:\n"
+            "• Teaching Staff (Subject & Class Teachers) → Sent to BOTH Principal/Admin and Director of Studies (DOS), and synced to Teacher Attendance.\n"
+            "• Director of Studies (DOS) & Bursar / Accountant → Sent directly to Principal/Admin only."
+        )
+        suggestions = ["Who is on campus now?", "Punctuality cutoff time", "How to take class QR attendance?"]
+
+    elif any(k in q for k in ("qr", "student attendance", "class code", "lesson report")):
+        reply = (
+            "To take student attendance in class:\n"
+            "1. Log into your Teacher Portal and open 'Take Attendance'.\n"
+            "2. Select your Subject & Term, type the Lesson Taught, and click 'Generate Code & Share with Class'.\n"
+            "3. Students scan the QR code or open the shared link to mark attendance.\n"
+            "4. Close attendance to send the report to DOS, who forwards specific teacher reports to Admin."
+        )
+        suggestions = ["How do I check in?", "Who is on campus now?"]
+
+    elif any(k in q for k in ("leave", "absent", "sick", "permission", "off duty")):
+        reply = (
+            "To request staff leave, sign in via 'Portal Login' and open 'Apply for Leave' in your sidebar. "
+            "All staff leave requests are routed directly to Principal/Admin for approval."
+        )
+        suggestions = ["Who is on campus now?", "Where are reception logs sent?"]
+
+    elif any(k in q for k in ("school", "address", "phone", "contact", "location", "jass")):
+        reply = (
+            "Juba Adventist Secondary School (JASS)\n"
+            "• Location: Seventh-day Round About, Juba, South Sudan\n"
+            "• Phone: +211 923 580 078\n"
+            "• Digital Reception Desk is active 24/7 for verified staff check-in & check-out."
+        )
+        suggestions = ["Who is on campus now?", "Help me check in"]
+
+    else:
+        name_hint = f" ({mentioned_user.get_full_name()} selected)" if mentioned_user else ""
+        reply = (
+            f"I'm your JASS AI Reception Assistant{name_hint}! I can help you in real time with:\n"
+            f"• Live campus status ({len(on_campus)} staff currently on campus today)\n"
+            f"• Checking your arrival/departure status & pre-filling your Check-In form\n"
+            f"• Looking up your teaching timetable for today\n"
+            f"• Explaining punctuality cutoffs ({TEACHER_LATE_CUTOFF.strftime('%H:%M')}), leave requests, and QR class attendance.\n"
+            f"Try asking: 'Who is on campus now?' or 'Help me check in, I am [Your Name]'."
+        )
+
+    return JsonResponse({
+        "reply": reply,
+        "timestamp": now_local.strftime("%H:%M"),
+        "prefill_user": prefill_user,
+        "suggestions": suggestions,
+        "live_stats": {
+            "checked_in": len(checked_in),
+            "on_campus": len(on_campus),
+            "checked_out": len(checked_out),
+            "late": len(late_logs),
+        },
+    })
 
 
 @login_required

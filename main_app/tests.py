@@ -1067,6 +1067,95 @@ class SixUserRolesTests(TestCase):
         self.assertNotIn(self.dos.id, dos_log_users)
         self.assertNotIn(self.bursar.id, dos_log_users)
 
+    def test_reception_ai_concierge_realtime_chat_and_prefill(self):
+        from .models import ReceptionAttendanceLog, TimetableEntry
+        from datetime import time as dt_time
+
+        kiosk_url = reverse("reception_attendance_kiosk")
+        ai_url = reverse("reception_ai_chat")
+
+        # 1. Reception kiosk renders animated background canvas and real-time AI concierge UI
+        self.client.logout()
+        page = self.client.get(kiosk_url)
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, "receptionBgCanvas")
+        self.assertContains(page, "JASS AI Reception Concierge")
+
+        # Seed a live check-in so AI answers with real DB data
+        ReceptionAttendanceLog.objects.create(
+            user=self.class_teacher_user,
+            role_snapshot="6",
+            date=date.today(),
+            check_in_time=dt_time(8, 5),
+            status="ON_TIME",
+            sent_to_admin=True,
+            sent_to_dos=True,
+        )
+        weekday_code = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"][date.today().weekday()]
+        TimetableEntry.objects.create(
+            course=self.course,
+            subject=self.subject,
+            day_of_week=weekday_code,
+            start_time=dt_time(9, 0),
+            end_time=dt_time(10, 0),
+            room="Lab 2",
+        )
+
+        # 2. Live on-campus summary query returns real checked-in staff member & live_stats
+        resp_campus = self.client.post(
+            ai_url,
+            data=json.dumps({"message": "Who is on campus right now?"}),
+            content_type="application/json",
+        )
+        self.assertEqual(resp_campus.status_code, 200)
+        data_campus = resp_campus.json()
+        self.assertIn(self.class_teacher_user.get_full_name(), data_campus["reply"])
+        self.assertEqual(data_campus["live_stats"]["on_campus"], 1)
+
+        # 3. Check-in assistance with staff name returns prefill_user matching subject teacher
+        resp_prefill = self.client.post(
+            ai_url,
+            data=json.dumps({"message": f"Help me check in, I am {self.subject_teacher_user.get_full_name()}"}),
+            content_type="application/json",
+        )
+        self.assertEqual(resp_prefill.status_code, 200)
+        data_prefill = resp_prefill.json()
+        self.assertIsNotNone(data_prefill["prefill_user"])
+        self.assertEqual(data_prefill["prefill_user"]["id"], str(self.subject_teacher_user.id))
+        self.assertIn("Check In", data_prefill["reply"])
+
+        # 4. Today's timetable lookup using selected_user_id returns live class schedule
+        resp_tt = self.client.post(
+            ai_url,
+            data=json.dumps({
+                "message": "What are my classes today?",
+                "selected_user_id": str(self.subject_teacher_user.id),
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(resp_tt.status_code, 200)
+        data_tt = resp_tt.json()
+        self.assertIn(self.subject.name, data_tt["reply"])
+        self.assertIn("Lab 2", data_tt["reply"])
+
+        # 5. Punctuality cutoff & routing policy queries return exact policy answers
+        resp_cutoff = self.client.post(
+            ai_url,
+            data=json.dumps({"message": "What is the punctuality cutoff?"}),
+            content_type="application/json",
+        )
+        self.assertEqual(resp_cutoff.status_code, 200)
+        self.assertIn("08:15", resp_cutoff.json()["reply"])
+
+        resp_policy = self.client.post(
+            ai_url,
+            data=json.dumps({"message": "Where are reception logs sent?"}),
+            content_type="application/json",
+        )
+        self.assertEqual(resp_policy.status_code, 200)
+        self.assertIn("Admin", resp_policy.json()["reply"])
+        self.assertIn("Director of Studies", resp_policy.json()["reply"])
+
     def test_notification_center_and_quick_responses_across_roles(self):
         # Student sends feedback and a message to Class Teacher
         fb = FeedbackStudent.objects.create(

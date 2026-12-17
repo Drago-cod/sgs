@@ -91,11 +91,12 @@ class LoginCheckMiddleWare(MiddlewareMixin):
         modulename = view_func.__module__
         view_name = view_func.__name__
 
-        # Standalone Student Attendance Check-In Portal & Reception Desk Kiosk:
+        # Standalone Student Attendance Check-In Portal & Reception Desk Kiosk (+ AI Concierge):
         # always accessible directly without bouncing to role dashboards.
         if modulename == 'main_app.views' and view_name in (
             'public_attendance_checkin',
             'reception_attendance_kiosk',
+            'reception_ai_chat',
         ):
             return None
 

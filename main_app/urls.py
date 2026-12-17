@@ -34,6 +34,7 @@ urlpatterns = [
     path("attendance/checkin/", views.public_attendance_checkin, name='public_attendance_checkin'),
     path("attendance/checkin/<str:code>/", views.public_attendance_checkin, name='public_attendance_checkin_code'),
     path("reception/attendance/", views.reception_attendance_kiosk, name='reception_attendance_kiosk'),
+    path("reception/ai-chat/", views.reception_ai_chat, name='reception_ai_chat'),
     path("notifications/", views.notification_center, name='notification_center'),
     path("notifications/respond/", views.notification_quick_respond, name='notification_quick_respond'),
     path("admin/home/", hod_views.admin_home, name='admin_home'),
