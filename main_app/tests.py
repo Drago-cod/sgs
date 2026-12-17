@@ -837,6 +837,41 @@ class SixUserRolesTests(TestCase):
         self.assertEqual(qr_resp["Content-Type"], "image/svg+xml")
         self.assertIn(b"<svg", qr_resp.content)
 
+        # Copying & opening the shared check-in link while logged in as Teacher opens the
+        # standalone Student Attendance Dashboard (NOT the Teacher Dashboard!)
+        copied_link = reverse("public_attendance_checkin") + f"?code={lesson.code}"
+        teacher_opens_link = self.client.get(copied_link)
+        self.assertEqual(teacher_opens_link.status_code, 200)
+        self.assertContains(teacher_opens_link, "STUDENT ATTENDANCE DASHBOARD")
+        self.assertContains(teacher_opens_link, "Osmosis and Diffusion")
+        self.assertNotContains(teacher_opens_link, "Class Teacher Dashboard")
+
+        # Even old /student/attendance/checkin/?code=... redirects Teacher to the standalone Student Check-In Portal
+        legacy_link = reverse("student_attendance_checkin") + f"?code={lesson.code}"
+        legacy_redirect = self.client.get(legacy_link)
+        self.assertEqual(legacy_redirect.status_code, 302)
+        self.assertIn(reverse("public_attendance_checkin"), legacy_redirect["Location"])
+
+        # Opening the copied link while logged out shows Student Check-In Dashboard & lets Student verify & mark attendance
+        self.client.logout()
+        anon_page = self.client.get(copied_link)
+        self.assertEqual(anon_page.status_code, 200)
+        self.assertContains(anon_page, "STUDENT ATTENDANCE DASHBOARD")
+        self.assertContains(anon_page, "Osmosis and Diffusion")
+        # Student verifies email + password on the copied link -> switches session to Student & marks PRESENT
+        pub_post = self.client.post(
+            copied_link,
+            {
+                "code": lesson.code,
+                "email": self.student_user.email,
+                "password": "password123",
+            },
+        )
+        self.assertEqual(pub_post.status_code, 200)
+        self.assertContains(pub_post, "Attendance Recorded Successfully!")
+        # Student session cannot access teacher dashboard after checking in
+        self.assertEqual(self.client.get(reverse("class_teacher_dashboard")).status_code, 302)
+
         # Enrolled students received notification containing the shared class code
         self.assertTrue(
             NotificationStudent.objects.filter(

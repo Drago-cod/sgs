@@ -18,12 +18,14 @@ from .models import (
     Attendance,
     AttendanceAnomaly,
     AttendanceAuditEvent,
+    AttendanceReport,
     CustomUser,
     Examination,
     FeedbackStaff,
     FeedbackStudent,
     LeaveReportStaff,
     LeaveReportStudent,
+    LessonAttendanceSession,
     NotificationStaff,
     NotificationStudent,
     Session,
@@ -69,6 +71,150 @@ def logout_user(request):
     if request.user != None:
         logout(request)
     return redirect("/")
+
+
+def public_attendance_checkin(request, code=""):
+    """
+    Standalone Student Attendance Check-In Dashboard for shared links & QR scans.
+    Never shows or redirects to the Teacher/Admin/DOS dashboard.
+    """
+    raw_code = (
+        code
+        or request.POST.get("code")
+        or request.GET.get("code")
+        or ""
+    ).strip()
+    if "code=" in raw_code:
+        raw_code = raw_code.split("code=", 1)[1].split("&", 1)[0]
+    clean_code = raw_code.strip().upper()
+
+    if request.GET.get("switch_student") == "1" and request.user.is_authenticated:
+        logout(request)
+        target = reverse("public_attendance_checkin")
+        if clean_code:
+            target = f"{target}?code={clean_code}"
+        return redirect(target)
+
+    # Identify if the active session is already a Student ('3')
+    is_logged_in_student = bool(
+        request.user.is_authenticated and str(getattr(request.user, "user_type", "")) == "3"
+    )
+    active_student = (
+        Student.objects.select_related("admin", "course").filter(admin=request.user).first()
+        if is_logged_in_student
+        else None
+    )
+
+    lesson = None
+    if clean_code:
+        lesson = LessonAttendanceSession.objects.filter(code__iexact=clean_code).select_related(
+            "subject", "course", "teacher__admin", "session", "attendance"
+        ).first()
+        if lesson and lesson.is_active and timezone.now() > lesson.expires_at:
+            lesson.finalize_and_send_to_dos()
+
+    checked_in_confirmation = None
+    error_message = None
+
+    if request.method == "POST":
+        if not clean_code:
+            error_message = "Please enter or scan the class attendance code."
+        elif not lesson:
+            error_message = f"Attendance code '{clean_code}' was not found. Please check with your teacher."
+        else:
+            # Resolve the Student account taking attendance
+            target_student = active_student
+            if not target_student:
+                email = (request.POST.get("email") or "").strip().lower()
+                password = request.POST.get("password") or ""
+                if not email or not password:
+                    error_message = "Please enter your Student Email and Password to verify your identity and mark attendance."
+                else:
+                    auth_user = authenticate(request, username=email, password=password)
+                    if auth_user is None:
+                        error_message = "Invalid student email or password. Please try again."
+                    elif str(getattr(auth_user, "user_type", "")) != "3":
+                        error_message = "Only Student accounts can mark class attendance using this check-in link."
+                    else:
+                        # Switch session cleanly to this Student (prevents any access to teacher session)
+                        if request.user.is_authenticated and request.user.id != auth_user.id:
+                            logout(request)
+                        login(request, auth_user)
+                        is_logged_in_student = True
+                        target_student, _ = Student.objects.get_or_create(admin=auth_user)
+                        active_student = target_student
+
+            if not error_message and target_student:
+                if target_student.course_id != lesson.course_id:
+                    error_message = (
+                        f"This attendance code is for {lesson.course.name} ({lesson.subject.name}). "
+                        f"Your registered class is {target_student.course.name if target_student.course else 'Unassigned'}."
+                    )
+                elif not lesson.is_accepting_checkins:
+                    error_message = (
+                        f"Attendance code '{lesson.code}' has expired or been closed by the teacher."
+                    )
+                else:
+                    report, created = AttendanceReport.objects.get_or_create(
+                        attendance=lesson.attendance,
+                        student=target_student,
+                        defaults={"status": True, "attendance_status": "PRESENT"},
+                    )
+                    already_marked = (
+                        not created and report.attendance_status in ("PRESENT", "TARDY")
+                    )
+                    if not already_marked:
+                        report.status = True
+                        report.attendance_status = "PRESENT"
+                        report.save(update_fields=["status", "attendance_status", "updated_at"])
+
+                    lesson.refresh_counts(save=False)
+                    if not lesson.sent_to_dos_at:
+                        lesson.sent_to_dos_at = timezone.now()
+                    if lesson.total_students > 0 and lesson.attended_count >= lesson.total_students:
+                        lesson.report_status = "SUBMITTED_TO_DOS"
+                        lesson.is_active = False
+                        lesson.closed_at = timezone.now()
+                    lesson.save(
+                        update_fields=[
+                            "total_students",
+                            "attended_count",
+                            "missed_count",
+                            "sent_to_dos_at",
+                            "report_status",
+                            "is_active",
+                            "closed_at",
+                            "updated_at",
+                        ]
+                    )
+                    checked_in_confirmation = {
+                        "student_name": target_student.admin.get_full_name(),
+                        "course_name": lesson.course.name,
+                        "subject_name": lesson.subject.name,
+                        "teacher_name": lesson.teacher.admin.get_full_name(),
+                        "lesson_topic": lesson.lesson_topic,
+                        "already_marked": already_marked,
+                        "timestamp": timezone.localtime(timezone.now()),
+                    }
+
+    already_checked_in = False
+    if lesson and active_student and not checked_in_confirmation:
+        already_checked_in = AttendanceReport.objects.filter(
+            attendance=lesson.attendance,
+            student=active_student,
+            attendance_status__in=("PRESENT", "TARDY"),
+        ).exists()
+
+    context = {
+        "code": clean_code,
+        "lesson": lesson,
+        "is_logged_in_student": is_logged_in_student,
+        "active_student": active_student,
+        "already_checked_in": already_checked_in,
+        "checked_in_confirmation": checked_in_confirmation,
+        "error_message": error_message,
+    }
+    return render(request, "main_app/public_attendance_checkin.html", context)
 
 
 @login_required

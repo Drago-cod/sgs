@@ -1,0 +1,291 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student Attendance Check-In — JASS Portal</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("sgs-theme");
+        if (saved === "dark" || saved === "light") {
+          document.documentElement.setAttribute("data-theme", saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'plugins/fontawesome-free/css/all.min.css' %}">
+  <link rel="stylesheet" href="{% static 'dist/css/adminlte.min.css' %}">
+  <link rel="stylesheet" href="{% static 'dist/css/enterprise-theme.css' %}">
+  <style>
+    body {
+      min-height: 100vh;
+      background: var(--sgs-bg) !important;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+    .checkin-shell {
+      width: 100%;
+      max-width: 560px;
+    }
+    .checkin-card {
+      background: var(--sgs-surface);
+      border: 1px solid var(--sgs-border);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: var(--sgs-shadow-lg);
+    }
+    .checkin-header {
+      background: linear-gradient(135deg, #14243A 0%, #1D3557 100%);
+      color: #FFFFFF;
+      padding: 24px 28px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .checkin-header img {
+      width: 56px;
+      height: 56px;
+      border-radius: 12px;
+      object-fit: cover;
+      background: #FFFFFF;
+      padding: 3px;
+    }
+    .checkin-header h1 {
+      font-size: 1.2rem;
+      font-weight: 800;
+      margin: 0 0 2px;
+      color: #FFFFFF;
+    }
+    .checkin-header p {
+      font-size: 0.82rem;
+      margin: 0;
+      color: rgba(255, 255, 255, 0.82);
+    }
+    .checkin-body {
+      padding: 24px 28px;
+    }
+    .lesson-pill-box {
+      background: var(--sgs-surface-subtle);
+      border: 1px solid var(--sgs-border);
+      border-left: 4px solid var(--sgs-teal);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+    }
+    .code-input-lg {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 1.35rem !important;
+      font-weight: 800 !important;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      text-align: center;
+    }
+    .confirmed-box {
+      background: #F0FDF4;
+      border: 1px solid #BBF7D0;
+      border-radius: 14px;
+      padding: 22px;
+      text-align: center;
+    }
+    [data-theme="dark"] .checkin-card {
+      background: #111B2E;
+      border-color: #1F2E46;
+    }
+    [data-theme="dark"] .lesson-pill-box {
+      background: #0B1220;
+      border-color: #1F2E46;
+    }
+    [data-theme="dark"] .confirmed-box {
+      background: rgba(22, 163, 74, 0.12);
+      border-color: rgba(22, 163, 74, 0.35);
+    }
+  </style>
+</head>
+<body>
+  <div class="checkin-shell">
+    <div class="checkin-card">
+      <div class="checkin-header">
+        <img src="{% static 'img/logo.jpeg' %}" alt="JASS Logo">
+        <div>
+          <span class="badge badge-info mb-1" style="font-size: 0.68rem; letter-spacing: 0.05em;">STUDENT ATTENDANCE DASHBOARD</span>
+          <h1>Class Attendance Check-In</h1>
+          <p>Juba Adventist Secondary School (JASS)</p>
+        </div>
+      </div>
+
+      <div class="checkin-body">
+        {% if checked_in_confirmation %}
+        <div class="confirmed-box mb-3">
+          <div class="mb-2" style="font-size: 2.6rem; color: #16A34A;">
+            <i class="fas fa-check-circle"></i>
+          </div>
+          <h4 class="font-weight-bold mb-1" style="color: #15803D;">
+            {% if checked_in_confirmation.already_marked %}
+            Already Checked In!
+            {% else %}
+            Attendance Recorded Successfully!
+            {% endif %}
+          </h4>
+          <p class="mb-3 small text-muted">
+            Marked <strong>PRESENT</strong> at {{ checked_in_confirmation.timestamp|date:"H:i" }} · Report updated for DOS.
+          </p>
+          <div class="text-left small border-top pt-3">
+            <div class="mb-1"><strong>Student:</strong> {{ checked_in_confirmation.student_name }}</div>
+            <div class="mb-1"><strong>Class &amp; Subject:</strong> {{ checked_in_confirmation.course_name }} &middot; {{ checked_in_confirmation.subject_name }}</div>
+            <div class="mb-1"><strong>Teacher:</strong> {{ checked_in_confirmation.teacher_name }}</div>
+            <div><strong>Lesson Taught:</strong> {{ checked_in_confirmation.lesson_topic }}</div>
+          </div>
+        </div>
+        <div class="d-flex flex-wrap" style="gap: 10px;">
+          <a href="{% url 'student_home' %}" class="btn btn-primary flex-grow-1 font-weight-bold">
+            <i class="fas fa-user-graduate mr-1"></i> Open My Student Portal
+          </a>
+          <a href="{% url 'public_attendance_checkin' %}?code={{ code }}&switch_student=1" class="btn btn-outline-secondary">
+            <i class="fas fa-exchange-alt mr-1"></i> Next Student
+          </a>
+        </div>
+
+        {% else %}
+          {% if error_message %}
+          <div class="alert alert-danger py-2 px-3 small">
+            <i class="fas fa-exclamation-circle mr-1"></i> {{ error_message }}
+          </div>
+          {% endif %}
+
+          {% if lesson %}
+          <div class="lesson-pill-box">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="badge badge-primary">{{ lesson.course.name }} &middot; {{ lesson.subject.name }}</span>
+              {% if lesson.is_accepting_checkins %}
+              <span class="badge badge-success"><i class="fas fa-circle mr-1" style="font-size:0.5rem;"></i>Open until {{ lesson.expires_at|date:"H:i" }}</span>
+              {% else %}
+              <span class="badge badge-danger">Closed / Expired</span>
+              {% endif %}
+            </div>
+            <div class="font-weight-bold" style="font-size: 1rem;">{{ lesson.lesson_topic }}</div>
+            <div class="small text-muted">Teacher: {{ lesson.teacher.admin.get_full_name }} &middot; {{ lesson.date|date:"M d, Y" }}</div>
+          </div>
+          {% endif %}
+
+          {% if already_checked_in %}
+          <div class="alert alert-success small">
+            <i class="fas fa-check-circle mr-1"></i>
+            <strong>{{ active_student.admin.get_full_name }}</strong>, you have already checked in for this lesson!
+          </div>
+          {% endif %}
+
+          <form method="post" id="publicCheckinForm">
+            {% csrf_token %}
+            <div class="form-group">
+              <label class="font-weight-bold small text-uppercase text-muted">Class Attendance Code *</label>
+              <input type="text"
+                     id="publicCodeInput"
+                     name="code"
+                     class="form-control code-input-lg"
+                     value="{{ code }}"
+                     placeholder="e.g. F1-8K4M9P"
+                     autocomplete="off"
+                     required>
+            </div>
+
+            {% if is_logged_in_student and active_student %}
+            <div class="d-flex align-items-center justify-content-between p-3 mb-3 rounded" style="background: var(--sgs-surface-subtle); border: 1px solid var(--sgs-border);">
+              <div>
+                <div class="small text-muted">Signed in as Student</div>
+                <div class="font-weight-bold">{{ active_student.admin.get_full_name }}</div>
+                <div class="small text-info">{{ active_student.course.name|default:"Unassigned" }} &middot; {{ active_student.admin.email }}</div>
+              </div>
+              <a href="{% url 'public_attendance_checkin' %}?code={{ code }}&switch_student=1" class="btn btn-xs btn-outline-secondary">
+                Switch Student
+              </a>
+            </div>
+            {% else %}
+            <div class="small text-muted mb-2">
+              <i class="fas fa-shield-alt text-info mr-1"></i>
+              Verify your <strong>Student Account</strong> to mark attendance (students cannot access teacher dashboards):
+            </div>
+            <div class="form-group">
+              <label class="font-weight-bold small">Student Email *</label>
+              <input type="email" name="email" class="form-control" placeholder="student@school.com" required>
+            </div>
+            <div class="form-group">
+              <label class="font-weight-bold small">Student Password *</label>
+              <input type="password" name="password" class="form-control" placeholder="Enter your password" required>
+            </div>
+            {% endif %}
+
+            <button type="submit" class="btn btn-success btn-block btn-lg font-weight-bold">
+              <i class="fas fa-check-circle mr-1"></i>
+              {% if is_logged_in_student %}Mark My Attendance{% else %}Verify Student &amp; Mark Attendance{% endif %}
+            </button>
+          </form>
+
+          <div class="mt-3 text-center">
+            <button type="button" id="pubScanQrBtn" class="btn btn-sm btn-outline-info">
+              <i class="fas fa-camera mr-1"></i> Scan QR Code with Camera
+            </button>
+            <div id="pubQrBox" class="mt-2 d-none">
+              <video id="pubQrVideo" playsinline autoplay muted style="width:100%;max-height:220px;border-radius:12px;background:#000;"></video>
+              <div class="small text-muted mt-1" id="pubQrStatus">Point camera at teacher's QR code...</div>
+              <button type="button" id="pubStopQrBtn" class="btn btn-xs btn-outline-danger mt-1">Stop Camera</button>
+            </div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="text-center small text-muted mt-3">
+      &copy; 2026 Juba Adventist Secondary School (JASS) &middot; Student Attendance Portal
+    </div>
+  </div>
+
+  <script src="{% static 'plugins/jquery/jquery.min.js' %}"></script>
+  <script>
+  $(function () {
+    var stream = null, timer = null, videoEl = document.getElementById("pubQrVideo");
+    function stopCam() {
+      if (timer) { clearInterval(timer); timer = null; }
+      if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+      $("#pubQrBox").addClass("d-none");
+    }
+    $("#pubStopQrBtn").on("click", stopCam);
+    $("#pubScanQrBtn").on("click", function () {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert("Camera unavailable. Please type the code shared by your teacher.");
+        return;
+      }
+      if (!("BarcodeDetector" in window)) {
+        alert("Use your phone's default camera to scan the QR code or type the code above.");
+        return;
+      }
+      var detector = new window.BarcodeDetector({ formats: ["qr_code"] });
+      $("#pubQrBox").removeClass("d-none");
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }).then(function (s) {
+        stream = s;
+        videoEl.srcObject = s;
+        timer = setInterval(function () {
+          if (!videoEl || videoEl.readyState < 2) return;
+          detector.detect(videoEl).then(function (codes) {
+            if (codes && codes.length) {
+              var raw = (codes[0].rawValue || "").trim();
+              if (raw.indexOf("code=") !== -1) { raw = raw.split("code=")[1].split("&")[0]; }
+              if (raw) {
+                $("#publicCodeInput").val(raw.toUpperCase());
+                stopCam();
+              }
+            }
+          }).catch(function () {});
+        }, 450);
+      }).catch(function () { stopCam(); alert("Unable to access camera."); });
+    });
+  });
+  </script>
+</body>
+</html>

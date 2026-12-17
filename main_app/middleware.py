@@ -89,7 +89,24 @@ def get_user_home_url(user):
 class LoginCheckMiddleWare(MiddlewareMixin):
     def process_view(self, request, view_func, view_args, view_kwargs):
         modulename = view_func.__module__
+        view_name = view_func.__name__
+
+        # Standalone Student Attendance Check-In Portal: always opens the isolated
+        # student check-in dashboard for shared links / QR scans (never teacher dashboard).
+        if modulename == 'main_app.views' and view_name == 'public_attendance_checkin':
+            return None
+
+        # If anyone other than an authenticated Student opens /student/attendance/checkin/,
+        # send them to the standalone Student Check-In Portal preserving ?code=...
         user = request.user
+        if modulename == 'main_app.student_views' and view_name == 'student_attendance_checkin':
+            if not (user.is_authenticated and str(getattr(user, 'user_type', '')) == '3'):
+                code_param = request.GET.get('code', '').strip()
+                target = reverse('public_attendance_checkin')
+                if code_param:
+                    target = f"{target}?code={code_param}"
+                return redirect(target)
+
         if user.is_authenticated:
             role = str(getattr(user, 'user_type', ''))
             if role == '1':  # Principal / Administrator (Staff Affairs & Institutional Control ONLY)

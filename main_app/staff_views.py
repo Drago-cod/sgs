@@ -106,7 +106,7 @@ def staff_take_attendance(request):
     active_checked_in = []
     if active_session:
         active_checkin_url = (
-            request.build_absolute_uri(reverse('student_attendance_checkin'))
+            request.build_absolute_uri(reverse('public_attendance_checkin'))
             + f"?code={active_session.code}"
         )
         active_checked_in = list(
@@ -219,7 +219,7 @@ def staff_attendance_code_qr(request, lesson_id):
     staff = get_object_or_404(Staff, admin=request.user)
     lesson = get_object_or_404(LessonAttendanceSession, id=lesson_id, teacher=staff)
     checkin_url = (
-        request.build_absolute_uri(reverse('student_attendance_checkin'))
+        request.build_absolute_uri(reverse('public_attendance_checkin'))
         + f"?code={lesson.code}"
     )
     from reportlab.graphics.barcode.qr import QrCodeWidget
