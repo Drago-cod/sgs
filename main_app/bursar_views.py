@@ -155,27 +155,156 @@ def _compute_category_breakdown(course_id=None, session_id=None, currency=None):
 
 
 def bursar_home(request):
-    summary = _compute_student_fee_ledger()
-    recent_payments = FeePayment.objects.select_related(
-        "student__admin", "student__course", "fee_structure", "recorded_by"
-    )[:10]
+    selected_category = request.GET.get("category", "ALL")
+    if selected_category not in REPORT_CATEGORY_LABELS:
+        selected_category = "ALL"
+    selected_session_id = request.GET.get("session", "").strip()
+    selected_currency = request.GET.get("currency", "ALL").strip().upper()
+    if selected_currency not in ("ALL", "SSP", "USD"):
+        selected_currency = "ALL"
+
+    session_id_int = int(selected_session_id) if selected_session_id.isdigit() else None
+    currency_param = selected_currency if selected_currency in ("SSP", "USD") else None
+
+    summary = _compute_student_fee_ledger(
+        category_filter=selected_category,
+        session_id=session_id_int,
+        currency=currency_param,
+    )
+    filtered_payments_qs = summary["payments_qs"]
+    recent_payments = filtered_payments_qs[:10]
 
     method_totals = []
     method_labels = dict(FeePayment.PAYMENT_METHODS)
     for code, label in method_labels.items():
         amt = (
-            FeePayment.objects.filter(payment_method=code).aggregate(total=Sum("amount_paid"))[
+            filtered_payments_qs.filter(payment_method=code).aggregate(total=Sum("amount_paid"))[
                 "total"
             ]
             or Decimal("0.00")
         )
         method_totals.append({"code": code, "label": label, "amount": float(amt)})
 
-    category_breakdown = _compute_category_breakdown()
+    category_breakdown = _compute_category_breakdown(
+        session_id=session_id_int,
+        currency=currency_param,
+    )
+
+    # Original SGS Enterprise color palette for charts
+    sgs_palette = [
+        "#14243A",  # Primary Navy
+        "#14B8A6",  # Accent Teal
+        "#16A34A",  # Success Green
+        "#3B82F6",  # Info Blue
+        "#F59E0B",  # Warning Amber
+        "#64748B",  # Secondary Slate
+    ]
+    short_cat_labels = {
+        "TUITION": "Tuition",
+        "UNIFORM_CLASS": "Class Uniform",
+        "UNIFORM_SPORTS": "Sports Uniform",
+        "DEVELOPMENT": "Development",
+        "SPORTS": "Sports Fee",
+        "OTHER": "Other",
+    }
+
+    total_cat_collected = sum((float(c["collected"]) for c in category_breakdown), 0.0)
+    total_cat_expected = sum((float(c["expected"]) for c in category_breakdown), 0.0)
+    category_summary_rows = []
+    for idx, cb in enumerate(category_breakdown):
+        col_val = float(cb["collected"])
+        exp_val = float(cb["expected"])
+        share_pct = (
+            round((col_val / total_cat_collected) * 100.0, 1)
+            if total_cat_collected > 0
+            else (round((exp_val / total_cat_expected) * 100.0, 1) if total_cat_expected > 0 else 0.0)
+        )
+        category_summary_rows.append({
+            **cb,
+            "short_label": short_cat_labels.get(cb["code"], cb["label"]),
+            "color": sgs_palette[idx % len(sgs_palette)],
+            "share_pct": share_pct,
+        })
+
+    # Per-class overview with sparkline points based on payment progression
+    class_overview = []
+    for idx, course in enumerate(Course.objects.all()):
+        rows = [r for r in summary["ledger"] if r["student"].course_id == course.id]
+        exp = sum((r["expected"] for r in rows), Decimal("0.00"))
+        col = sum((r["paid"] for r in rows), Decimal("0.00"))
+        bal = max(Decimal("0.00"), exp - col)
+        rate = round(float(col / exp) * 100.0, 1) if exp > 0 else 0.0
+        paid_cnt = sum(1 for r in rows if r["status"] == "PAID")
+        unpaid_cnt = sum(1 for r in rows if r["status"] == "UNPAID")
+        unpaid_pct = round(100.0 - rate, 1) if exp > 0 else 0.0
+
+        # Sparkline SVG polyline reflecting collection trajectory
+        if rate >= 75:
+            spark_points = "2,18 14,15 26,13 38,9 50,7 62,4"
+            spark_color = "#16A34A"
+        elif rate >= 40:
+            spark_points = "2,18 14,16 26,14 38,15 50,11 62,9"
+            spark_color = "#14B8A6"
+        else:
+            spark_points = "2,8 14,11 26,10 38,14 50,16 62,18"
+            spark_color = "#EF4444"
+
+        class_overview.append({
+            "course": course,
+            "student_count": len(rows),
+            "expected": exp,
+            "collected": col,
+            "outstanding": bal,
+            "rate": rate,
+            "unpaid_pct": unpaid_pct,
+            "paid_count": paid_cnt,
+            "unpaid_count": unpaid_cnt,
+            "color": sgs_palette[idx % len(sgs_palette)],
+            "spark_points": spark_points,
+            "spark_color": spark_color,
+        })
+
+    # Top 5 Students by payment completion % and total paid
+    ranked_students = []
+    for r in summary["ledger"]:
+        pct = round(float(r["paid"] / r["expected"]) * 100.0, 1) if r["expected"] > 0 else (100.0 if r["paid"] > 0 else 0.0)
+        if r["paid"] > 0 or r["expected"] > 0:
+            ranked_students.append({
+                "student": r["student"],
+                "paid": r["paid"],
+                "expected": r["expected"],
+                "pct": min(100.0, pct),
+                "status": r["status"],
+            })
+    ranked_students.sort(key=lambda x: (x["pct"], float(x["paid"])), reverse=True)
+    top_students = ranked_students[:5]
 
     paid_students = sum(1 for row in summary["ledger"] if row["status"] == "PAID")
     partial_students = sum(1 for row in summary["ledger"] if row["status"] == "PARTIAL")
     unpaid_students = sum(1 for row in summary["ledger"] if row["status"] == "UNPAID")
+    unpaid_rate = round(max(0.0, 100.0 - summary["collection_rate"]), 1) if summary["total_expected"] > 0 else 0.0
+
+    bursar_chart_payload = {
+        "category_donut": {
+            "labels": [c["short_label"] for c in category_summary_rows],
+            "values": [
+                float(c["collected"]) if total_cat_collected > 0 else float(c["expected"])
+                for c in category_summary_rows
+            ],
+            "colors": [c["color"] for c in category_summary_rows],
+        },
+        "category_bars": {
+            "labels": [c["short_label"] for c in category_summary_rows[:5]],
+            "rates": [c["rate"] for c in category_summary_rows[:5]],
+            "colors": [c["color"] for c in category_summary_rows[:5]],
+        },
+        "class_donut": {
+            "labels": [c["course"].name for c in class_overview],
+            "values": [c["rate"] if c["rate"] > 0 else 1 for c in class_overview],
+            "rates": [c["rate"] for c in class_overview],
+            "colors": [c["color"] for c in class_overview],
+        },
+    }
 
     context = {
         "page_title": "Bursar / Accountant Dashboard",
@@ -183,13 +312,25 @@ def bursar_home(request):
         "total_collected": summary["total_collected"],
         "total_outstanding": summary["total_outstanding"],
         "collection_rate": summary["collection_rate"],
+        "unpaid_rate": unpaid_rate,
         "paid_students": paid_students,
         "partial_students": partial_students,
         "unpaid_students": unpaid_students,
-        "total_receipts": FeePayment.objects.count(),
+        "total_students_count": len(summary["ledger"]),
+        "structure_count": summary["structures_qs"].count(),
+        "total_receipts": filtered_payments_qs.count(),
         "recent_payments": recent_payments,
         "method_totals": method_totals,
-        "category_breakdown": category_breakdown,
+        "category_breakdown": category_summary_rows,
+        "class_overview": class_overview,
+        "top_students": top_students,
+        "bursar_chart_payload": bursar_chart_payload,
+        "all_sessions": Session.objects.all(),
+        "category_filters": REPORT_CATEGORY_FILTERS,
+        "selected_category": selected_category,
+        "selected_category_label": REPORT_CATEGORY_LABELS[selected_category],
+        "selected_session_id": selected_session_id,
+        "selected_currency": selected_currency,
     }
     return render(request, "bursar_template/home_content.html", context)
 

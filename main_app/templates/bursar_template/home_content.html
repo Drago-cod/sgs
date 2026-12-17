@@ -2,190 +2,863 @@
 {% load static %}
 {% block page_title %}{{ page_title }}{% endblock page_title %}
 
+{% block custom_css %}
+<style>
+  /* Bursar Executive Overview Layout — Preserving Original SGS Palette */
+  .bursar-overview-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .bursar-overview-heading {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .bursar-overview-heading h2 {
+    margin: 0;
+    font-size: 1.45rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    color: var(--sgs-navy);
+  }
+  .bursar-overview-heading span {
+    font-size: 0.92rem;
+    color: var(--sgs-text-secondary);
+    font-weight: 500;
+  }
+  .bursar-filter-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .bursar-filter-pill {
+    background: var(--sgs-surface);
+    border: 1px solid var(--sgs-border);
+    border-radius: 12px;
+    padding: 5px 12px;
+    display: flex;
+    flex-direction: column;
+    min-width: 145px;
+    box-shadow: var(--sgs-shadow-xs);
+  }
+  .bursar-filter-pill label {
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--sgs-text-secondary);
+    margin: 0 0 1px 0;
+    line-height: 1.1;
+  }
+  .bursar-filter-pill select {
+    border: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+    height: auto !important;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--sgs-text);
+    box-shadow: none !important;
+    cursor: pointer;
+  }
+  .bursar-print-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--sgs-navy);
+    color: #FFFFFF;
+    border: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--sgs-shadow-sm);
+    transition: transform var(--sgs-transition), background var(--sgs-transition);
+  }
+  .bursar-print-btn:hover {
+    background: var(--sgs-navy-secondary);
+    color: #FFFFFF;
+    transform: translateY(-1px);
+  }
+
+  /* 5-Column Executive KPI Row (Screenshot Geometry + Original SGS Palette) */
+  .bursar-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  @media (max-width: 1320px) {
+    .bursar-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 767px) {
+    .bursar-kpi-grid { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+  }
+  .bursar-kpi-tile {
+    border-radius: 16px;
+    padding: 16px 18px;
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: var(--sgs-shadow-md);
+    text-decoration: none !important;
+    transition: transform var(--sgs-transition), box-shadow var(--sgs-transition);
+    position: relative;
+    overflow: hidden;
+  }
+  .bursar-kpi-tile:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--sgs-shadow-lg);
+    color: #FFFFFF;
+  }
+  .bursar-kpi-tile.tone-navy   { background: linear-gradient(135deg, #14243A 0%, #1D3557 100%); }
+  .bursar-kpi-tile.tone-green  { background: linear-gradient(135deg, #15803D 0%, #16A34A 100%); }
+  .bursar-kpi-tile.tone-blue   { background: linear-gradient(135deg, #1D3557 0%, #2563EB 100%); }
+  .bursar-kpi-tile.tone-amber  { background: linear-gradient(135deg, #B45309 0%, #F59E0B 100%); }
+  .bursar-kpi-tile.tone-teal   { background: linear-gradient(135deg, #0F766E 0%, #14B8A6 100%); }
+
+  .bursar-kpi-circle {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+  }
+  .bursar-kpi-tile.tone-navy  .bursar-kpi-circle { color: #14243A; }
+  .bursar-kpi-tile.tone-green .bursar-kpi-circle { color: #16A34A; }
+  .bursar-kpi-tile.tone-blue  .bursar-kpi-circle { color: #2563EB; }
+  .bursar-kpi-tile.tone-amber .bursar-kpi-circle { color: #D97706; }
+  .bursar-kpi-tile.tone-teal  .bursar-kpi-circle { color: #0D9488; }
+
+  .bursar-kpi-meta { min-width: 0; flex: 1; }
+  .bursar-kpi-title {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.9;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .bursar-kpi-number {
+    font-size: 1.48rem;
+    font-weight: 800;
+    line-height: 1.15;
+    margin: 2px 0;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .bursar-kpi-sub {
+    font-size: 0.72rem;
+    opacity: 0.9;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* White Bento Panels */
+  .bursar-panel {
+    background: var(--sgs-surface);
+    border: 1px solid var(--sgs-border);
+    border-radius: 16px;
+    padding: 18px 20px;
+    box-shadow: var(--sgs-shadow-sm);
+    height: 100%;
+  }
+  .bursar-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .bursar-panel-title {
+    font-size: 0.84rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--sgs-navy);
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .bursar-panel-title i {
+    color: var(--sgs-teal-dark);
+  }
+
+  /* Doughnut Center Overlay */
+  .bursar-donut-wrap {
+    position: relative;
+    width: 175px;
+    height: 175px;
+    flex-shrink: 0;
+  }
+  .bursar-donut-wrap.compact {
+    width: 145px;
+    height: 145px;
+  }
+  .bursar-donut-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    text-align: center;
+    padding: 10px;
+  }
+  .bursar-donut-center strong {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: var(--sgs-text);
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  .bursar-donut-center small {
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--sgs-text-secondary);
+    margin-top: 2px;
+  }
+  .bursar-legend-list {
+    flex: 1;
+    min-width: 130px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .bursar-legend-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.78rem;
+    text-decoration: none !important;
+    color: var(--sgs-text);
+  }
+  .bursar-legend-row:hover .bursar-legend-name {
+    color: var(--sgs-teal-dark);
+  }
+  .bursar-legend-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    margin-top: 4px;
+    flex-shrink: 0;
+  }
+  .bursar-legend-name {
+    font-weight: 600;
+    color: var(--sgs-text);
+    line-height: 1.25;
+  }
+  .bursar-legend-sub {
+    font-size: 0.72rem;
+    color: var(--sgs-text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Ranked Top Students List */
+  .bursar-rank-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--sgs-border);
+  }
+  .bursar-rank-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .bursar-rank-badge {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.74rem;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+  .bursar-rank-1 { background: #F59E0B; color: #FFFFFF; }
+  .bursar-rank-2 { background: #64748B; color: #FFFFFF; }
+  .bursar-rank-3 { background: #14B8A6; color: #FFFFFF; }
+  .bursar-rank-other { background: var(--sgs-surface-subtle); color: var(--sgs-text-secondary); border: 1px solid var(--sgs-border); }
+
+  /* Class Collection Overview Navy Header Table */
+  .bursar-navy-table {
+    margin-bottom: 0;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .bursar-navy-table thead th {
+    background: #14243A !important;
+    color: #FFFFFF !important;
+    font-size: 0.72rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    border: none !important;
+    padding: 11px 12px !important;
+    white-space: nowrap;
+  }
+  .bursar-navy-table tbody td {
+    padding: 11px 12px !important;
+    font-size: 0.84rem;
+    vertical-align: middle !important;
+    font-variant-numeric: tabular-nums;
+    border-color: var(--sgs-border) !important;
+  }
+
+  /* Bottom-Right Insight & Channels Card */
+  .bursar-insight-card {
+    background: linear-gradient(145deg, var(--sgs-surface) 0%, var(--sgs-surface-subtle) 100%);
+    border: 1px solid var(--sgs-border);
+    border-radius: 16px;
+    padding: 18px 20px;
+    box-shadow: var(--sgs-shadow-sm);
+  }
+
+  /* Dark Mode Harmony */
+  [data-theme="dark"] .bursar-overview-heading h2,
+  [data-theme="dark"] .bursar-panel-title {
+    color: #F1F5F9;
+  }
+  [data-theme="dark"] .bursar-filter-pill,
+  [data-theme="dark"] .bursar-panel,
+  [data-theme="dark"] .bursar-insight-card {
+    background: #111B2E;
+    border-color: #1F2E46;
+  }
+  [data-theme="dark"] .bursar-filter-pill select {
+    color: #F1F5F9;
+  }
+  [data-theme="dark"] .bursar-donut-center strong,
+  [data-theme="dark"] .bursar-legend-name {
+    color: #F1F5F9;
+  }
+  [data-theme="dark"] .bursar-rank-row {
+    border-color: #1F2E46;
+  }
+  @media print {
+    .main-sidebar, .main-header, .main-footer, .no-print, .content-header { display: none !important; }
+    .content-wrapper { margin-left: 0 !important; background: #FFFFFF !important; }
+  }
+</style>
+{% endblock custom_css %}
+
 {% block content %}
 <section class="content">
-    <div class="container-fluid">
-        <div class="sgs-hero-banner d-flex flex-wrap justify-content-between align-items-center">
-            <div>
-                <div class="sgs-hero-eyebrow"><i class="fas fa-circle" style="font-size: 0.45rem;"></i> Financial Operations</div>
-                <h2>Bursar &amp; Accounting Portal</h2>
-                <p>Manage tuition, class &amp; sports uniform, development, and sports fees, record itemized payments, and audit category-specific reports.</p>
-            </div>
-            <div class="mt-3 mt-md-0 d-flex flex-wrap" style="gap: 8px;">
-                <a href="{% url 'bursar_fee_structures' %}" class="btn btn-outline-light btn-sm"><i class="fas fa-layer-group mr-1"></i> Fee Structures</a>
-                <a href="{% url 'bursar_payments' %}" class="btn btn-info btn-sm"><i class="fas fa-plus mr-1"></i> Record Payment</a>
-                <a href="{% url 'bursar_financial_reports' %}" class="btn btn-outline-light btn-sm"><i class="fas fa-chart-pie mr-1"></i> Specific Reports</a>
-            </div>
+  <div class="container-fluid">
+
+    <!-- Top Overview Bar with Filters & Print Button -->
+    <div class="bursar-overview-bar">
+      <div class="bursar-overview-heading">
+        <h2>OVERVIEW</h2>
+        <span>Financial Performance at a Glance</span>
+      </div>
+
+      <form method="get" class="bursar-filter-strip no-print">
+        <div class="bursar-filter-pill">
+          <label for="dashTerm">Term</label>
+          <select id="dashTerm" name="session" onchange="this.form.submit()">
+            <option value="">All Terms</option>
+            {% for s in all_sessions %}
+            <option value="{{ s.id }}" {% if selected_session_id == s.id|stringformat:"s" %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+          </select>
         </div>
 
-        <div class="row mb-4">
-            <div class="col-xl-3 col-md-6 mb-3">
-                <div class="sgs-kpi-card kpi-navy">
-                    <div class="sgs-kpi-body">
-                        <div>
-                            <div class="sgs-kpi-label">Expected Fees</div>
-                            <h3 class="sgs-kpi-value">{{ total_expected|floatformat:2 }}</h3>
-                            <div class="sgs-kpi-sub">Billed across fee structures</div>
-                        </div>
-                        <div class="sgs-kpi-icon"><i class="fas fa-file-invoice-dollar"></i></div>
-                    </div>
-                    <a href="{% url 'bursar_fee_structures' %}" class="sgs-kpi-footer">
-                        <span>Fee Structures</span><i class="fas fa-arrow-right"></i>
-                    </a>
-                </div>
-            </div>
-            <div class="col-xl-3 col-md-6 mb-3">
-                <div class="sgs-kpi-card kpi-green">
-                    <div class="sgs-kpi-body">
-                        <div>
-                            <div class="sgs-kpi-label">Total Collected</div>
-                            <h3 class="sgs-kpi-value">{{ total_collected|floatformat:2 }}</h3>
-                            <div class="sgs-kpi-sub">{{ collection_rate }}% collection rate</div>
-                        </div>
-                        <div class="sgs-kpi-icon"><i class="fas fa-hand-holding-usd"></i></div>
-                    </div>
-                    <a href="{% url 'bursar_payments' %}" class="sgs-kpi-footer">
-                        <span>Record Payment</span><i class="fas fa-arrow-right"></i>
-                    </a>
-                </div>
-            </div>
-            <div class="col-xl-3 col-md-6 mb-3">
-                <div class="sgs-kpi-card kpi-amber">
-                    <div class="sgs-kpi-body">
-                        <div>
-                            <div class="sgs-kpi-label">Outstanding Balance</div>
-                            <h3 class="sgs-kpi-value">{{ total_outstanding|floatformat:2 }}</h3>
-                            <div class="sgs-kpi-sub">Pending student receivables</div>
-                        </div>
-                        <div class="sgs-kpi-icon"><i class="fas fa-balance-scale"></i></div>
-                    </div>
-                    <a href="{% url 'bursar_financial_reports' %}" class="sgs-kpi-footer">
-                        <span>Financial Reports</span><i class="fas fa-arrow-right"></i>
-                    </a>
-                </div>
-            </div>
-            <div class="col-xl-3 col-md-6 mb-3">
-                <div class="sgs-kpi-card kpi-teal">
-                    <div class="sgs-kpi-body">
-                        <div>
-                            <div class="sgs-kpi-label">Receipts Issued</div>
-                            <h3 class="sgs-kpi-value">{{ total_receipts }}</h3>
-                            <div class="sgs-kpi-sub">{{ paid_students }} students fully paid</div>
-                        </div>
-                        <div class="sgs-kpi-icon"><i class="fas fa-receipt"></i></div>
-                    </div>
-                    <a href="{% url 'bursar_payments' %}" class="sgs-kpi-footer">
-                        <span>View Receipts</span><i class="fas fa-arrow-right"></i>
-                    </a>
-                </div>
-            </div>
+        <div class="bursar-filter-pill">
+          <label for="dashCategory">Fee Category</label>
+          <select id="dashCategory" name="category" onchange="this.form.submit()">
+            {% for code, label in category_filters %}
+            <option value="{{ code }}" {% if selected_category == code %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
         </div>
 
-        <!-- Collections by Fee Category -->
-        <div class="card mb-4">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <h3 class="card-title mb-0"><i class="fas fa-layer-group mr-1"></i> Collections by Fee Category</h3>
-                <a href="{% url 'bursar_financial_reports' %}" class="btn btn-xs btn-outline-primary">Full Reports Hub</a>
-            </div>
-            <div class="card-body table-responsive p-0">
-                <table class="table table-hover mb-0">
-                    <thead>
-                        <tr>
-                            <th>Category</th>
-                            <th>Expected</th>
-                            <th>Collected</th>
-                            <th>Outstanding</th>
-                            <th>Collection Rate</th>
-                            <th>Specific Report</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for cb in category_breakdown %}
-                        <tr>
-                            <td class="font-weight-bold">{{ cb.label }}</td>
-                            <td>{{ cb.expected|floatformat:2 }}</td>
-                            <td class="text-success font-weight-bold">{{ cb.collected|floatformat:2 }}</td>
-                            <td class="{% if cb.outstanding > 0 %}text-danger{% else %}text-muted{% endif %}">{{ cb.outstanding|floatformat:2 }}</td>
-                            <td>{{ cb.rate }}%</td>
-                            <td>
-                                <a href="{% url 'bursar_financial_reports' %}?category={{ cb.code }}" class="btn btn-xs btn-secondary">
-                                    <i class="fas fa-chart-bar mr-1"></i> Report
-                                </a>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
+        <div class="bursar-filter-pill" style="min-width: 110px;">
+          <label for="dashCurrency">Currency</label>
+          <select id="dashCurrency" name="currency" onchange="this.form.submit()">
+            <option value="ALL" {% if selected_currency == 'ALL' %}selected{% endif %}>All (SSP/USD)</option>
+            <option value="SSP" {% if selected_currency == 'SSP' %}selected{% endif %}>SSP</option>
+            <option value="USD" {% if selected_currency == 'USD' %}selected{% endif %}>USD</option>
+          </select>
         </div>
 
-        <div class="row">
-            <div class="col-lg-8 mb-3">
-                <div class="card h-100">
-                    <div class="card-header d-flex justify-content-between align-items-center">
-                        <h3 class="card-title mb-0"><i class="fas fa-receipt"></i> Recent Fee Payments</h3>
-                        <a href="{% url 'bursar_payments' %}" class="btn btn-xs btn-primary">+ Record Payment</a>
-                    </div>
-                    <div class="card-body table-responsive p-0">
-                        <table class="table table-hover mb-0">
-                            <thead>
-                                <tr>
-                                    <th>Receipt #</th>
-                                    <th>Student</th>
-                                    <th>Paid For</th>
-                                    <th>Amount</th>
-                                    <th>Method</th>
-                                    <th>Date</th>
-                                    <th>Receipt</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for pay in recent_payments %}
-                                <tr>
-                                    <td class="font-weight-bold">{{ pay.receipt_number }}</td>
-                                    <td>{{ pay.student.admin.get_full_name }}</td>
-                                    <td><span class="badge badge-info">{{ pay.get_fee_category_display }}</span></td>
-                                    <td class="text-success font-weight-bold">{{ pay.currency }} {{ pay.amount_paid|floatformat:2 }}</td>
-                                    <td><span class="badge badge-secondary">{{ pay.get_payment_method_display }}</span></td>
-                                    <td class="text-muted">{{ pay.payment_date|date:"M d, Y" }}</td>
-                                    <td>
-                                        <a href="{% url 'bursar_receipt' pay.id %}" class="btn btn-xs btn-secondary">
-                                            <i class="fas fa-print mr-1"></i> View
-                                        </a>
-                                    </td>
-                                </tr>
-                                {% empty %}
-                                <tr><td colspan="7" class="text-center py-5 text-muted">No payments recorded yet.</td></tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
+        <a href="{% url 'bursar_payments' %}" class="btn btn-primary btn-sm px-3" style="height:44px;display:inline-flex;align-items:center;border-radius:12px;">
+          <i class="fas fa-plus mr-1"></i> Record Payment
+        </a>
 
-            <div class="col-lg-4 mb-3">
-                <div class="card h-100">
-                    <div class="card-header">
-                        <h3 class="card-title mb-0"><i class="fas fa-wallet"></i> Collections by Method</h3>
-                    </div>
-                    <div class="card-body d-flex flex-column justify-content-between">
-                        <div>
-                            {% for m in method_totals %}
-                            <div class="d-flex justify-content-between align-items-center py-2" style="border-bottom: 1px solid #F1F5F9;">
-                                <span class="text-secondary font-weight-medium">{{ m.label }}</span>
-                                <strong class="text-dark">{{ m.amount|floatformat:2 }}</strong>
-                            </div>
-                            {% endfor %}
-                        </div>
-                        <div class="mt-4 pt-3 d-flex flex-wrap justify-content-center" style="gap: 8px; border-top: 1px solid #F1F5F9;">
-                            <span class="badge badge-success">Paid: {{ paid_students }}</span>
-                            <span class="badge badge-warning">Partial: {{ partial_students }}</span>
-                            <span class="badge badge-danger">Unpaid: {{ unpaid_students }}</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <button type="button" onclick="window.print()" class="bursar-print-btn" title="Print Financial Overview">
+          <i class="fas fa-print"></i>
+        </button>
+      </form>
     </div>
+
+    <!-- 5-Column Executive KPI Strip -->
+    <div class="bursar-kpi-grid">
+      <a href="{% url 'bursar_fee_structures' %}" class="bursar-kpi-tile tone-navy">
+        <div class="bursar-kpi-circle"><i class="fas fa-file-invoice-dollar"></i></div>
+        <div class="bursar-kpi-meta">
+          <div class="bursar-kpi-title">Expected Fees</div>
+          <div class="bursar-kpi-number">{% if selected_currency != 'ALL' %}{{ selected_currency }} {% endif %}{{ total_expected|floatformat:2 }}</div>
+          <div class="bursar-kpi-sub">{{ structure_count }} active fee structure{{ structure_count|pluralize }}</div>
+        </div>
+      </a>
+
+      <a href="{% url 'bursar_payments' %}" class="bursar-kpi-tile tone-green">
+        <div class="bursar-kpi-circle"><i class="fas fa-hand-holding-usd"></i></div>
+        <div class="bursar-kpi-meta">
+          <div class="bursar-kpi-title">Total Collected</div>
+          <div class="bursar-kpi-number">{% if selected_currency != 'ALL' %}{{ selected_currency }} {% endif %}{{ total_collected|floatformat:2 }}</div>
+          <div class="bursar-kpi-sub">{{ collection_rate }}% Collection Rate</div>
+        </div>
+      </a>
+
+      <a href="{% url 'bursar_payments' %}" class="bursar-kpi-tile tone-blue">
+        <div class="bursar-kpi-circle"><i class="fas fa-receipt"></i></div>
+        <div class="bursar-kpi-meta">
+          <div class="bursar-kpi-title">Receipts Issued</div>
+          <div class="bursar-kpi-number">{{ total_receipts }}</div>
+          <div class="bursar-kpi-sub">{{ paid_students }} of {{ total_students_count }} cleared</div>
+        </div>
+      </a>
+
+      <a href="{% url 'bursar_financial_reports' %}{% if selected_category != 'ALL' %}?category={{ selected_category }}{% endif %}" class="bursar-kpi-tile tone-amber">
+        <div class="bursar-kpi-circle"><i class="fas fa-percentage"></i></div>
+        <div class="bursar-kpi-meta">
+          <div class="bursar-kpi-title">Collection Rate</div>
+          <div class="bursar-kpi-number">{{ collection_rate }}%</div>
+          <div class="bursar-kpi-sub">{{ partial_students }} partial &middot; {{ unpaid_students }} unpaid</div>
+        </div>
+      </a>
+
+      <a href="{% url 'bursar_financial_reports' %}{% if selected_category != 'ALL' %}?category={{ selected_category }}{% endif %}" class="bursar-kpi-tile tone-teal">
+        <div class="bursar-kpi-circle"><i class="fas fa-balance-scale"></i></div>
+        <div class="bursar-kpi-meta">
+          <div class="bursar-kpi-title">Outstanding</div>
+          <div class="bursar-kpi-number">{% if selected_currency != 'ALL' %}{{ selected_currency }} {% endif %}{{ total_outstanding|floatformat:2 }}</div>
+          <div class="bursar-kpi-sub">{{ unpaid_rate }}% Pending Balance</div>
+        </div>
+      </a>
+    </div>
+
+    <!-- Main 2-Column Executive Bento Grid -->
+    <div class="row">
+      <!-- LEFT 8 COLUMNS: Summary Donut + Category Bar Chart + Class Overview Table -->
+      <div class="col-xl-8 mb-3">
+        <div class="row">
+          <!-- Card 1: Fee Collection Summary Donut -->
+          <div class="col-md-6 mb-3">
+            <div class="bursar-panel">
+              <div class="bursar-panel-header">
+                <h3 class="bursar-panel-title"><i class="fas fa-chart-pie"></i> Fee Collection Summary</h3>
+                <a href="{% url 'bursar_financial_reports' %}" class="small font-weight-bold no-print">Reports &rarr;</a>
+              </div>
+              <div class="d-flex flex-wrap align-items-center" style="gap: 18px;">
+                <div class="bursar-donut-wrap">
+                  <canvas id="bursarCategoryDonut"></canvas>
+                  <div class="bursar-donut-center">
+                    <strong>{{ total_collected|floatformat:0 }}</strong>
+                    <small>Collected</small>
+                  </div>
+                </div>
+                <div class="bursar-legend-list">
+                  {% for cb in category_breakdown %}
+                  <a href="{% url 'bursar_financial_reports' %}?category={{ cb.code }}" class="bursar-legend-row" title="Open {{ cb.label }} Report">
+                    <div class="d-flex align-items-start" style="gap: 8px;">
+                      <span class="bursar-legend-dot" style="background: {{ cb.color }};"></span>
+                      <div>
+                        <div class="bursar-legend-name">{{ cb.short_label }}</div>
+                        <div class="bursar-legend-sub">{{ cb.collected|floatformat:2 }} ({{ cb.share_pct }}%)</div>
+                      </div>
+                    </div>
+                  </a>
+                  {% endfor %}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 2: Collection Rate by Fee Category Bar Chart -->
+          <div class="col-md-6 mb-3">
+            <div class="bursar-panel">
+              <div class="bursar-panel-header">
+                <h3 class="bursar-panel-title"><i class="fas fa-chart-bar"></i> Collection Rate by Category</h3>
+                <a href="{% url 'bursar_fee_structures' %}" class="small font-weight-bold no-print">Setup &rarr;</a>
+              </div>
+              <div style="height: 215px; position: relative;">
+                <canvas id="bursarCategoryBar"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 3: Class Collection Overview Table with Navy Header & Sparkline Trends -->
+        <div class="bursar-panel mb-3" style="height: auto;">
+          <div class="bursar-panel-header">
+            <h3 class="bursar-panel-title"><i class="fas fa-school"></i> Class Collection Overview</h3>
+            <span class="small text-muted">{{ selected_category_label }}</span>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-hover bursar-navy-table" data-no-search="true">
+              <thead>
+                <tr>
+                  <th>Class</th>
+                  <th>Students</th>
+                  <th>Expected</th>
+                  <th>Collected</th>
+                  <th>Outstanding</th>
+                  <th>Rate</th>
+                  <th>Trend</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in class_overview %}
+                <tr>
+                  <td class="font-weight-bold">
+                    <a href="{% url 'bursar_financial_reports' %}?course={{ row.course.id }}&category={{ selected_category }}">
+                      {{ row.course.name }}
+                    </a>
+                  </td>
+                  <td>{{ row.student_count }}</td>
+                  <td>{{ row.expected|floatformat:2 }}</td>
+                  <td class="text-success font-weight-bold">{{ row.collected|floatformat:2 }}</td>
+                  <td class="{% if row.outstanding > 0 %}text-danger{% else %}text-muted{% endif %}">{{ row.outstanding|floatformat:2 }}</td>
+                  <td>
+                    <span class="badge {% if row.rate >= 75 %}badge-success{% elif row.rate >= 40 %}badge-warning text-dark{% else %}badge-danger{% endif %}">
+                      {{ row.rate }}%
+                    </span>
+                  </td>
+                  <td>
+                    <svg width="66" height="22" viewBox="0 0 66 22" aria-label="Trend">
+                      <polyline fill="none" stroke="{{ row.spark_color }}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="{{ row.spark_points }}" />
+                    </svg>
+                  </td>
+                </tr>
+                {% empty %}
+                <tr>
+                  <td colspan="7" class="text-center py-4 text-muted">No classes configured yet.</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT 4 COLUMNS: Top Paid Students + Collection Rate by Class + Channels & Summary -->
+      <div class="col-xl-4 mb-3 d-flex flex-column" style="gap: 16px;">
+        <!-- Card 4: Top Paid Students -->
+        <div class="bursar-panel" style="height: auto;">
+          <div class="bursar-panel-header mb-2">
+            <h3 class="bursar-panel-title"><i class="fas fa-trophy"></i> Top Paid Students</h3>
+            <a href="{% url 'bursar_payments' %}" class="small font-weight-bold no-print">All &rarr;</a>
+          </div>
+          {% for item in top_students %}
+          <div class="bursar-rank-row">
+            <div class="d-flex align-items-center" style="gap: 10px; min-width: 0;">
+              <span class="bursar-rank-badge {% if forloop.counter == 1 %}bursar-rank-1{% elif forloop.counter == 2 %}bursar-rank-2{% elif forloop.counter == 3 %}bursar-rank-3{% else %}bursar-rank-other{% endif %}">
+                {{ forloop.counter }}
+              </span>
+              <div style="min-width: 0;">
+                <div class="font-weight-bold text-truncate" style="font-size: 0.85rem;">{{ item.student.admin.get_full_name }}</div>
+                <div class="text-muted" style="font-size: 0.72rem;">{{ item.student.course.name|default:"—" }} &middot; Paid {{ item.paid|floatformat:2 }}</div>
+              </div>
+            </div>
+            <span class="font-weight-bold text-success" style="font-size: 0.84rem; font-variant-numeric: tabular-nums;">{{ item.pct }}%</span>
+          </div>
+          {% empty %}
+          <div class="text-center text-muted small py-4">No student fee payments recorded yet.</div>
+          {% endfor %}
+        </div>
+
+        <!-- Card 5: Collection Rate by Class Donut -->
+        <div class="bursar-panel" style="height: auto;">
+          <div class="bursar-panel-header">
+            <h3 class="bursar-panel-title"><i class="fas fa-bullseye"></i> Collection Rate by Class</h3>
+          </div>
+          <div class="d-flex flex-wrap align-items-center" style="gap: 16px;">
+            <div class="bursar-donut-wrap compact">
+              <canvas id="bursarClassDonut"></canvas>
+              <div class="bursar-donut-center">
+                <strong>{{ collection_rate }}%</strong>
+                <small>Overall Rate</small>
+              </div>
+            </div>
+            <div class="bursar-legend-list" style="gap: 6px;">
+              {% for row in class_overview %}
+              <div class="d-flex align-items-center justify-content-between" style="font-size: 0.8rem;">
+                <div class="d-flex align-items-center" style="gap: 7px;">
+                  <span class="bursar-legend-dot" style="margin-top:0;background: {{ row.color }};"></span>
+                  <span class="font-weight-bold">{{ row.course.name }}</span>
+                </div>
+                <span class="font-weight-bold text-muted" style="font-variant-numeric: tabular-nums;">{{ row.rate }}%</span>
+              </div>
+              {% empty %}
+              <span class="small text-muted">No classes yet.</span>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 6: Payment Channels & Executive Summary -->
+        <div class="bursar-insight-card">
+          <div class="bursar-panel-header mb-2">
+            <h3 class="bursar-panel-title"><i class="fas fa-wallet"></i> Collections by Method</h3>
+          </div>
+          {% for m in method_totals %}
+          <div class="d-flex justify-content-between align-items-center py-1" style="border-bottom: 1px solid var(--sgs-border); font-size: 0.82rem;">
+            <span class="text-secondary">{{ m.label }}</span>
+            <strong style="font-variant-numeric: tabular-nums;">{{ m.amount|floatformat:2 }}</strong>
+          </div>
+          {% endfor %}
+          <div class="mt-3 d-flex flex-wrap justify-content-between align-items-center" style="gap: 6px;">
+            <div class="d-flex flex-wrap" style="gap: 6px;">
+              <span class="badge badge-success">Paid: {{ paid_students }}</span>
+              <span class="badge badge-warning text-dark">Partial: {{ partial_students }}</span>
+              <span class="badge badge-danger">Unpaid: {{ unpaid_students }}</span>
+            </div>
+            <a href="{% url 'bursar_financial_reports' %}" class="btn btn-xs btn-primary no-print">
+              Specific Reports &rarr;
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Row: Collections by Fee Category & Recent Fee Payments -->
+    <div class="row mt-1">
+      <div class="col-lg-5 mb-3">
+        <div class="card h-100">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <h3 class="card-title mb-0"><i class="fas fa-layer-group mr-1"></i> Collections by Fee Category</h3>
+            <a href="{% url 'bursar_fee_structures' %}" class="btn btn-xs btn-outline-primary no-print">Manage Fees</a>
+          </div>
+          <div class="card-body table-responsive p-0">
+            <table class="table table-hover mb-0" data-no-search="true">
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th>Collected</th>
+                  <th>Outstanding</th>
+                  <th class="no-print">Report</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for cb in category_breakdown %}
+                <tr>
+                  <td class="font-weight-bold">{{ cb.label }}</td>
+                  <td class="text-success font-weight-bold">{{ cb.collected|floatformat:2 }}</td>
+                  <td class="{% if cb.outstanding > 0 %}text-danger{% else %}text-muted{% endif %}">{{ cb.outstanding|floatformat:2 }}</td>
+                  <td class="no-print">
+                    <a href="{% url 'bursar_financial_reports' %}?category={{ cb.code }}" class="btn btn-xs btn-secondary">
+                      <i class="fas fa-chart-bar mr-1"></i> Report
+                    </a>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-7 mb-3">
+        <div class="card h-100">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <h3 class="card-title mb-0"><i class="fas fa-receipt mr-1"></i> Recent Fee Payments</h3>
+            <a href="{% url 'bursar_payments' %}" class="btn btn-xs btn-primary no-print">+ Record Payment</a>
+          </div>
+          <div class="card-body table-responsive p-0">
+            <table class="table table-hover mb-0">
+              <thead>
+                <tr>
+                  <th>Receipt #</th>
+                  <th>Student</th>
+                  <th>Paid For</th>
+                  <th>Amount</th>
+                  <th>Method</th>
+                  <th>Date</th>
+                  <th class="no-print">Receipt</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for pay in recent_payments %}
+                <tr>
+                  <td class="font-weight-bold">{{ pay.receipt_number }}</td>
+                  <td>{{ pay.student.admin.get_full_name }}</td>
+                  <td><span class="badge badge-info">{{ pay.get_fee_category_display }}</span></td>
+                  <td class="text-success font-weight-bold">{{ pay.currency }} {{ pay.amount_paid|floatformat:2 }}</td>
+                  <td><span class="badge badge-secondary">{{ pay.get_payment_method_display }}</span></td>
+                  <td class="text-muted">{{ pay.payment_date|date:"M d, Y" }}</td>
+                  <td class="no-print">
+                    <a href="{% url 'bursar_receipt' pay.id %}" class="btn btn-xs btn-secondary">
+                      <i class="fas fa-print mr-1"></i> View
+                    </a>
+                  </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="text-center py-5 text-muted">No payments recorded yet.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
 </section>
 {% endblock content %}
+
+{% block custom_js %}
+{{ bursar_chart_payload|json_script:"bursar-chart-data" }}
+<script>
+$(function () {
+  if (!window.Chart) return;
+  var data = JSON.parse(document.getElementById("bursar-chart-data").textContent || "{}");
+  var isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  var surfaceColor = isDark ? "#111B2E" : "#FFFFFF";
+  var gridColor = isDark ? "#1F2E46" : "#E5EAF1";
+  var labelColor = isDark ? "#94A3B8" : "#64748B";
+
+  // 1. Fee Collection Summary Doughnut
+  var catDonutCtx = document.getElementById("bursarCategoryDonut");
+  if (catDonutCtx && data.category_donut) {
+    var vals = data.category_donut.values || [];
+    var hasValues = vals.some(function (v) { return v > 0; });
+    new Chart(catDonutCtx.getContext("2d"), {
+      type: "doughnut",
+      data: {
+        labels: hasValues ? data.category_donut.labels : ["No Data Yet"],
+        datasets: [{
+          data: hasValues ? vals : [1],
+          backgroundColor: hasValues ? data.category_donut.colors : ["#E5EAF1"],
+          borderColor: surfaceColor,
+          borderWidth: 3
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        cutoutPercentage: 64,
+        legend: { display: false },
+        tooltips: { enabled: hasValues }
+      }
+    });
+  }
+
+  // 2. Collection Rate by Category Bar Chart (with value labels above bars)
+  var barCtx = document.getElementById("bursarCategoryBar");
+  if (barCtx && data.category_bars) {
+    new Chart(barCtx.getContext("2d"), {
+      type: "bar",
+      data: {
+        labels: data.category_bars.labels || [],
+        datasets: [{
+          label: "Collection Rate (%)",
+          data: data.category_bars.rates || [],
+          backgroundColor: data.category_bars.colors || [],
+          barPercentage: 0.56,
+          categoryPercentage: 0.78
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        legend: { display: false },
+        layout: { padding: { top: 20 } },
+        scales: {
+          yAxes: [{
+            ticks: {
+              beginAtZero: true,
+              max: 100,
+              stepSize: 25,
+              fontColor: labelColor,
+              callback: function (v) { return v + "%"; }
+            },
+            gridLines: { color: gridColor, zeroLineColor: gridColor }
+          }],
+          xAxes: [{
+            ticks: { fontColor: labelColor, fontSize: 11 },
+            gridLines: { display: false }
+          }]
+        },
+        animation: {
+          onComplete: function () {
+            var chartInstance = this.chart;
+            var ctx = chartInstance.ctx;
+            ctx.font = "700 11px Inter, sans-serif";
+            ctx.fillStyle = isDark ? "#F1F5F9" : "#14243A";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "bottom";
+            this.data.datasets.forEach(function (dataset, i) {
+              var meta = chartInstance.controller.getDatasetMeta(i);
+              meta.data.forEach(function (bar, index) {
+                var val = dataset.data[index];
+                ctx.fillText(val + "%", bar._model.x, bar._model.y - 4);
+              });
+            });
+          }
+        }
+      }
+    });
+  }
+
+  // 3. Collection Rate by Class Compact Doughnut
+  var classDonutCtx = document.getElementById("bursarClassDonut");
+  if (classDonutCtx && data.class_donut) {
+    var classLabels = data.class_donut.labels || [];
+    var hasClasses = classLabels.length > 0;
+    new Chart(classDonutCtx.getContext("2d"), {
+      type: "doughnut",
+      data: {
+        labels: hasClasses ? classLabels : ["No Classes"],
+        datasets: [{
+          data: hasClasses ? data.class_donut.values : [1],
+          backgroundColor: hasClasses ? data.class_donut.colors : ["#E5EAF1"],
+          borderColor: surfaceColor,
+          borderWidth: 3
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        cutoutPercentage: 68,
+        legend: { display: false },
+        tooltips: {
+          enabled: hasClasses,
+          callbacks: {
+            label: function (tooltipItem, chartData) {
+              var idx = tooltipItem.index;
+              var rate = (data.class_donut.rates || [])[idx] || 0;
+              return chartData.labels[idx] + ": " + rate + "% collected";
+            }
+          }
+        }
+      }
+    });
+  }
+});
+</script>
+{% endblock custom_js %}
