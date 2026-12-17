@@ -901,7 +901,8 @@ class SixUserRolesTests(TestCase):
         self.client.force_login(self.principal)
         admin_before = self.client.get(reverse("admin_teacher_lesson_reports"))
         self.assertEqual(admin_before.status_code, 200)
-        self.assertNotContains(admin_before, "Osmosis and Diffusion")
+        self.assertEqual(len(admin_before.context["reports"]), 0)
+        self.assertContains(admin_before, "No teacher lesson attendance reports have been forwarded by DOS yet.")
 
         # 5. DOS views the teacher's lesson report (lesson taught, attended=1, missed=1) & forwards to Admin
         self.client.force_login(self.dos)
