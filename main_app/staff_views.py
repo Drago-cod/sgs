@@ -964,6 +964,9 @@ def download_student_result(request, student_id):
     
     # School Logo and Name
     logo_candidates = [
+        os.path.join(settings.STATIC_ROOT, 'img', 'logo.png'),
+        os.path.join(settings.BASE_DIR, 'static', 'img', 'logo.png'),
+        os.path.join(settings.BASE_DIR, 'main_app', 'static', 'img', 'logo.png'),
         os.path.join(settings.STATIC_ROOT, 'img', 'logo.jpeg'),
         os.path.join(settings.BASE_DIR, 'static', 'img', 'logo.jpeg'),
         os.path.join(settings.BASE_DIR, 'main_app', 'static', 'img', 'logo.jpeg'),

@@ -3,7 +3,7 @@
 {% if request.user.user_type == '1' %}
     <!-- Brand Logo -->
     <a href="{% url 'admin_home' %}" class="brand-link">
-        <img src="{% static 'img/logo.jpeg' %}" alt="School Logo" class="brand-image">
+        <img src="{% static 'img/logo.png' %}" alt="School Logo" class="brand-image">
         <div class="sgs-brand-meta">
             <span class="sgs-brand-title">JASS Portal</span>
             <span class="sgs-brand-sub">Principal &amp; Admin</span>
@@ -175,7 +175,7 @@
 {% elif request.user.user_type == '4' %}
     <!-- Director of Studies (DOS) -->
     <a href="{% url 'dos_home' %}" class="brand-link">
-        <img src="{% static 'img/logo.jpeg' %}" alt="School Logo" class="brand-image">
+        <img src="{% static 'img/logo.png' %}" alt="School Logo" class="brand-image">
         <div class="sgs-brand-meta">
             <span class="sgs-brand-title">JASS Portal</span>
             <span class="sgs-brand-sub">Director of Studies</span>
@@ -399,7 +399,7 @@
 {% elif request.user.user_type == '5' %}
     <!-- Bursar / Accountant -->
     <a href="{% url 'bursar_home' %}" class="brand-link">
-        <img src="{% static 'img/logo.jpeg' %}" alt="School Logo" class="brand-image">
+        <img src="{% static 'img/logo.png' %}" alt="School Logo" class="brand-image">
         <div class="sgs-brand-meta">
             <span class="sgs-brand-title">JASS Portal</span>
             <span class="sgs-brand-sub">Bursar &amp; Finance</span>
@@ -463,7 +463,7 @@
 {% elif request.user.user_type == '2' or request.user.user_type == '6' %}
     <!-- Subject Teacher ('2') & Class Teacher ('6') -->
     <a href="{% if request.user.user_type == '6' %}{% url 'class_teacher_dashboard' %}{% else %}{% url 'staff_home' %}{% endif %}" class="brand-link">
-        <img src="{% static 'img/logo.jpeg' %}" alt="School Logo" class="brand-image">
+        <img src="{% static 'img/logo.png' %}" alt="School Logo" class="brand-image">
         <div class="sgs-brand-meta">
             <span class="sgs-brand-title">JASS Portal</span>
             <span class="sgs-brand-sub">{% if request.user.user_type == '6' or request.user.staff.class_teacher %}Class Teacher{% else %}Faculty Portal{% endif %}</span>
@@ -698,7 +698,7 @@
 {% elif request.user.user_type == '7' %}
     <!-- Parent / Guardian ('7') -->
     <a href="{% url 'parent_guardian_portal' %}" class="brand-link">
-        <img src="{% static 'img/logo.jpeg' %}" alt="School Logo" class="brand-image">
+        <img src="{% static 'img/logo.png' %}" alt="School Logo" class="brand-image">
         <div class="sgs-brand-meta">
             <span class="sgs-brand-title">JASS Portal</span>
             <span class="sgs-brand-sub">Parent / Guardian</span>
@@ -744,7 +744,7 @@
 {% else %}
     <!-- Student ('3') -->
     <a href="{% url 'student_home' %}" class="brand-link">
-        <img src="{% static 'img/logo.jpeg' %}" alt="School Logo" class="brand-image">
+        <img src="{% static 'img/logo.png' %}" alt="School Logo" class="brand-image">
         <div class="sgs-brand-meta">
             <span class="sgs-brand-title">JASS Portal</span>
             <span class="sgs-brand-sub">Student Workspace</span>

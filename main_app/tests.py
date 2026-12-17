@@ -506,7 +506,7 @@ class SixUserRolesTests(TestCase):
         resp = self.client.get(reverse("print_staff_list"))
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, "JUBA ADVENTIST SECONDARY SCHOOL")
-        self.assertContains(resp, "logo.jpeg")
+        self.assertContains(resp, "logo.png")
         self.assertContains(resp, "school-doc-watermark-layer")
 
         # DOS printable student list, academic results & timetable (Student Affairs)
@@ -515,7 +515,7 @@ class SixUserRolesTests(TestCase):
             resp = self.client.get(reverse(url_name))
             self.assertEqual(resp.status_code, 200)
             self.assertContains(resp, "JUBA ADVENTIST SECONDARY SCHOOL")
-            self.assertContains(resp, "logo.jpeg")
+            self.assertContains(resp, "logo.png")
 
         # Bursar printable financial report & receipt
         self.client.force_login(self.bursar)
@@ -531,14 +531,14 @@ class SixUserRolesTests(TestCase):
             resp = self.client.get(url)
             self.assertEqual(resp.status_code, 200)
             self.assertContains(resp, "JUBA ADVENTIST SECONDARY SCHOOL")
-            self.assertContains(resp, "logo.jpeg")
+            self.assertContains(resp, "logo.png")
 
         # Teacher printable subject lists & PDF result download
         self.client.force_login(self.class_teacher_user)
         sub_list_resp = self.client.get(reverse("print_subject_student_lists"))
         self.assertEqual(sub_list_resp.status_code, 200)
         self.assertContains(sub_list_resp, "JUBA ADVENTIST SECONDARY SCHOOL")
-        self.assertContains(sub_list_resp, "logo.jpeg")
+        self.assertContains(sub_list_resp, "logo.png")
 
         pdf_resp = self.client.get(reverse("download_student_result", args=[self.student.id]))
         self.assertEqual(pdf_resp.status_code, 200)
@@ -550,7 +550,7 @@ class SixUserRolesTests(TestCase):
             resp = self.client.get(reverse(url_name))
             self.assertEqual(resp.status_code, 200)
             self.assertContains(resp, "JUBA ADVENTIST SECONDARY SCHOOL")
-            self.assertContains(resp, "logo.jpeg")
+            self.assertContains(resp, "logo.png")
 
     def test_bursar_fee_structure_usd_and_ssp_currency(self):
         self.client.force_login(self.bursar)
@@ -1485,7 +1485,7 @@ class SixUserRolesTests(TestCase):
         doc_resp = self.client.get(reverse("assignment_submission_document", args=[sub.id]))
         self.assertEqual(doc_resp.status_code, 200)
         self.assertContains(doc_resp, "JUBA ADVENTIST SECONDARY SCHOOL")
-        self.assertContains(doc_resp, "logo.jpeg")
+        self.assertContains(doc_resp, "logo.png")
         self.assertContains(doc_resp, "46.0")
 
         # 5. Two-way private message notifications between Teacher and Student

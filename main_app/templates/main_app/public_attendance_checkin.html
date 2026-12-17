@@ -51,12 +51,13 @@
       gap: 16px;
     }
     .checkin-header img {
-      width: 56px;
-      height: 56px;
-      border-radius: 12px;
-      object-fit: cover;
-      background: #FFFFFF;
-      padding: 3px;
+      width: 60px;
+      height: 60px;
+      object-fit: contain;
+      background: transparent;
+      border: none;
+      padding: 0;
+      filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.35));
     }
     .checkin-header h1 {
       font-size: 1.2rem;
@@ -113,7 +114,7 @@
   <div class="checkin-shell">
     <div class="checkin-card">
       <div class="checkin-header">
-        <img src="{% static 'img/logo.jpeg' %}" alt="JASS Logo">
+        <img src="{% static 'img/logo.png' %}" alt="JASS Logo">
         <div>
           <span class="badge badge-info mb-1" style="font-size: 0.68rem; letter-spacing: 0.05em;">STUDENT ATTENDANCE DASHBOARD</span>
           <h1>Class Attendance Check-In</h1>
