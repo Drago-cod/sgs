@@ -250,10 +250,8 @@ def add_student(request):
                 if 'user' in locals():
                     user.delete()
                 messages.error(request, f"Could Not Add: {str(e)}")
-                print(f"Error adding student: {str(e)}")  # Add console logging
         else:
             messages.error(request, "Please fill all required fields correctly")
-            print(f"Form errors: {student_form.errors}")  # Add form error logging
 
     return render(request, 'hod_template/add_student_template.html', context)
 
@@ -274,7 +272,7 @@ def add_course(request):
                 course.save()
                 messages.success(request, "Successfully Added")
                 return redirect(reverse('add_course'))
-            except:
+            except Exception:
                 messages.error(request, "Could Not Add")
         else:
             messages.error(request, "Could Not Add")
@@ -397,7 +395,6 @@ def edit_staff(request, staff_id):
             last_name = form.cleaned_data.get('last_name')
             third_name = (form.cleaned_data.get('third_name') or '').strip()
             address = form.cleaned_data.get('address')
-            username = form.cleaned_data.get('username')
             email = form.cleaned_data.get('email')
             gender = form.cleaned_data.get('gender')
             password = form.cleaned_data.get('password') or None
@@ -405,11 +402,10 @@ def edit_staff(request, staff_id):
             passport = request.FILES.get('profile_pic') or None
             try:
                 user = CustomUser.objects.get(id=staff.admin.id)
-                user.username = username
                 user.email = email
-                if password != None:
+                if password is not None:
                     user.set_password(password)
-                if passport != None:
+                if passport is not None:
                     fs = FileSystemStorage()
                     filename = fs.save(passport.name, passport)
                     passport_url = fs.url(filename)
@@ -427,11 +423,8 @@ def edit_staff(request, staff_id):
             except Exception as e:
                 messages.error(request, "Could Not Update " + str(e))
         else:
-            messages.error(request, "Please fil form properly")
-    else:
-        user = CustomUser.objects.get(id=staff_id)
-        staff = Staff.objects.get(id=user.id)
-        return render(request, "hod_template/edit_staff_template.html", context)
+            messages.error(request, "Please fill form properly")
+    return render(request, "hod_template/edit_staff_template.html", context)
 
 
 def edit_student(request, student_id):
@@ -448,7 +441,6 @@ def edit_student(request, student_id):
             last_name = form.cleaned_data.get('last_name')
             third_name = (form.cleaned_data.get('third_name') or '').strip()
             address = form.cleaned_data.get('address')
-            username = form.cleaned_data.get('username')
             email = form.cleaned_data.get('email')
             gender = form.cleaned_data.get('gender')
             password = form.cleaned_data.get('password') or None
@@ -457,14 +449,13 @@ def edit_student(request, student_id):
             passport = request.FILES.get('profile_pic') or None
             try:
                 user = CustomUser.objects.get(id=student.admin.id)
-                if passport != None:
+                if passport is not None:
                     fs = FileSystemStorage()
                     filename = fs.save(passport.name, passport)
                     passport_url = fs.url(filename)
                     user.profile_pic = passport_url
-                user.username = username
                 user.email = email
-                if password != None:
+                if password is not None:
                     user.set_password(password)
                 user.first_name = first_name
                 user.last_name = last_name
@@ -481,8 +472,7 @@ def edit_student(request, student_id):
                 messages.error(request, "Could Not Update " + str(e))
         else:
             messages.error(request, "Please Fill Form Properly!")
-    else:
-        return render(request, "hod_template/edit_student_template.html", context)
+    return render(request, "hod_template/edit_student_template.html", context)
 
 #This is the newest view added
 def manage_class_teachers(request):
@@ -517,7 +507,7 @@ def edit_course(request, course_id):
                 course.name = name
                 course.save()
                 messages.success(request, "Successfully Updated")
-            except:
+            except Exception:
                 messages.error(request, "Could Not Update")
         else:
             messages.error(request, "Could Not Update")
@@ -832,8 +822,8 @@ def get_admin_attendance(request):
             }
             json_data.append(data)
         return JsonResponse(json.dumps(json_data), safe=False)
-    except Exception as e:
-        return None
+    except Exception:
+        return JsonResponse(json.dumps([]), safe=False, status=400)
 
 
 def admin_view_profile(request):
@@ -852,9 +842,9 @@ def admin_view_profile(request):
                 password = form.cleaned_data.get('password') or None
                 passport = request.FILES.get('profile_pic') or None
                 custom_user = admin.admin
-                if password != None:
+                if password is not None:
                     custom_user.set_password(password)
-                if passport != None:
+                if passport is not None:
                     custom_user.profile_pic = passport
                 custom_user.first_name = first_name
                 custom_user.last_name = last_name

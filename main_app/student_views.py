@@ -222,8 +222,8 @@ def student_view_attendance(request):
                 }
                 json_data.append(data)
             return JsonResponse(json.dumps(json_data), safe=False)
-        except Exception as e:
-            return None
+        except Exception:
+            return JsonResponse(json.dumps([]), safe=False, status=400)
 
 
 def student_apply_leave(request):
@@ -309,9 +309,9 @@ def student_view_profile(request):
                 gender = form.cleaned_data.get('gender')
                 passport = request.FILES.get('profile_pic') or None
                 admin = student.admin
-                if password != None:
+                if password is not None:
                     admin.set_password(password)
-                if passport != None:
+                if passport is not None:
                     admin.profile_pic = passport
                 admin.first_name = first_name
                 admin.last_name = last_name

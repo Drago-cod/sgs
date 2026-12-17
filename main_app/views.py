@@ -72,7 +72,7 @@ def doLogin(request, **kwargs):
 
 
 def logout_user(request):
-    if request.user != None:
+    if request.user is not None:
         logout(request)
     return redirect("/")
 
@@ -797,8 +797,8 @@ def get_attendance(request):
                     }
             attendance_list.append(data)
         return JsonResponse(json.dumps(attendance_list), safe=False)
-    except Exception as e:
-        return None
+    except Exception:
+        return JsonResponse(json.dumps([]), safe=False, status=400)
 
 
 def showFirebaseJS(request):

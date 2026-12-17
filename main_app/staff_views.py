@@ -303,8 +303,8 @@ def get_students(request):
                     }
             student_data.append(data)
         return JsonResponse(json.dumps(student_data), content_type='application/json', safe=False)
-    except Exception as e:
-        return e
+    except Exception:
+        return JsonResponse(json.dumps([]), content_type='application/json', safe=False, status=400)
 
 
 
@@ -390,8 +390,8 @@ def get_student_attendance(request):
                     "status": attendance.attendance_status}
             student_data.append(data)
         return JsonResponse(json.dumps(student_data), content_type='application/json', safe=False)
-    except Exception as e:
-        return e
+    except Exception:
+        return JsonResponse(json.dumps([]), content_type='application/json', safe=False, status=400)
 
 
 @csrf_exempt
@@ -515,9 +515,9 @@ def staff_view_profile(request):
                 gender = form.cleaned_data.get('gender')
                 passport = request.FILES.get('profile_pic') or None
                 admin = staff.admin
-                if password != None:
+                if password is not None:
                     admin.set_password(password)
-                if passport != None:
+                if passport is not None:
                     admin.profile_pic = passport
                 admin.first_name = first_name
                 admin.last_name = last_name
@@ -585,7 +585,7 @@ def staff_add_result(request):
                 data.test = test
                 data.save()
                 messages.success(request, "Scores Updated")
-            except:
+            except StudentResult.DoesNotExist:
                 result = StudentResult(student=student, subject=subject, test=test, exam=exam)
                 result.save()
                 messages.success(request, "Scores Saved")
@@ -937,14 +937,17 @@ def preview_student_result(request, student_id):
 
     student = get_object_or_404(Student, id=student_id)
     results = StudentResult.objects.filter(student=student)
-    
+    for result in results:
+        result.grade = calculate_grade(result.test + result.exam)
+
     context = {
         'student': student,
         'results': results,
         'staff': staff,
-        'current_year': datetime.now().year
+        'current_year': datetime.now().year,
+        'page_title': f'Preview Results for {student.admin.get_full_name()}',
     }
-    return render(request, 'staff_template/preview_result.html', context)
+    return render(request, 'staff_template/view_student_result.html', context)
 
 def download_student_result(request, student_id):
     staff = get_object_or_404(Staff, admin=request.user)
