@@ -22,123 +22,361 @@
   <link rel="stylesheet" href="{% static 'dist/css/adminlte.min.css' %}">
   <link rel="stylesheet" href="{% static 'dist/css/enterprise-theme.css' %}">
   <style>
+    /* ================================================================
+       JASS Reception Desk — Welcoming Executive Kiosk & Animations
+       ================================================================ */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.96) translateY(-4px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes floatOrbA {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50%      { transform: translate(28px, 18px) scale(1.06); }
+    }
+    @keyframes floatOrbB {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50%      { transform: translate(-24px, -20px) scale(1.08); }
+    }
+    @keyframes pulseDot {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(20, 184, 166, 0.65); }
+      60%      { box-shadow: 0 0 0 8px rgba(20, 184, 166, 0); }
+    }
+    @keyframes heroSheen {
+      0%   { transform: translateX(-120%) skewX(-18deg); }
+      100% { transform: translateX(260%) skewX(-18deg); }
+    }
+    @keyframes badgeBounceIn {
+      0%   { opacity: 0; transform: scale(0.85); }
+      65%  { opacity: 1; transform: scale(1.03); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
     body {
       min-height: 100vh;
       background: var(--sgs-bg) !important;
-      padding: 20px 16px 36px;
+      padding: 24px 18px 44px;
+      position: relative;
+      overflow-x: hidden;
     }
+
+    /* Soft Ambient Background Glow Orbs */
+    .kiosk-ambient {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .kiosk-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(75px);
+      opacity: 0.34;
+    }
+    .kiosk-orb-1 {
+      width: 440px;
+      height: 440px;
+      top: -120px;
+      left: -100px;
+      background: radial-gradient(circle, rgba(20, 184, 166, 0.35), transparent 70%);
+      animation: floatOrbA 18s ease-in-out infinite;
+    }
+    .kiosk-orb-2 {
+      width: 500px;
+      height: 500px;
+      bottom: -160px;
+      right: -120px;
+      background: radial-gradient(circle, rgba(29, 53, 87, 0.25), transparent 70%);
+      animation: floatOrbB 22s ease-in-out infinite;
+    }
+
     .kiosk-container {
-      max-width: 1220px;
+      max-width: 1240px;
       margin: 0 auto;
+      position: relative;
+      z-index: 1;
     }
+
+    /* Staggered Entrance */
+    .anim-in {
+      opacity: 0;
+      animation: fadeSlideUp 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .anim-d1 { animation-delay: 60ms; }
+    .anim-d2 { animation-delay: 120ms; }
+    .anim-d3 { animation-delay: 180ms; }
+    .anim-d4 { animation-delay: 240ms; }
+    .anim-d5 { animation-delay: 300ms; }
+    .anim-d6 { animation-delay: 360ms; }
+
+    /* Welcoming Executive Top Banner */
     .kiosk-topbar {
-      background: linear-gradient(135deg, #14243A 0%, #1D3557 100%);
+      background: linear-gradient(135deg, #14243A 0%, #1D3557 62%, #134E4A 100%);
       color: #FFFFFF;
-      border-radius: 18px;
-      padding: 20px 26px;
+      border-radius: 20px;
+      padding: 24px 30px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
-      box-shadow: var(--sgs-shadow-md);
-      margin-bottom: 18px;
+      gap: 18px;
+      box-shadow: 0 14px 36px rgba(20, 36, 58, 0.18);
+      margin-bottom: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+    .kiosk-topbar::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 38%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
+      animation: heroSheen 9s ease-in-out infinite;
+      pointer-events: none;
     }
     .kiosk-brand {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 16px;
+      position: relative;
+      z-index: 1;
     }
-    .kiosk-brand img {
-      width: 58px;
-      height: 58px;
+    .kiosk-logo-wrap {
+      width: 66px;
+      height: 66px;
+      border-radius: 16px;
+      background: #FFFFFF;
+      padding: 4px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+      flex-shrink: 0;
+    }
+    .kiosk-logo-wrap:hover { transform: scale(1.05) rotate(-1.5deg); }
+    .kiosk-logo-wrap img {
+      width: 100%;
+      height: 100%;
       border-radius: 12px;
       object-fit: cover;
-      background: #FFFFFF;
-      padding: 3px;
+    }
+    .kiosk-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 3px 11px;
+      border-radius: 999px;
+      background: rgba(20, 184, 166, 0.18);
+      border: 1px solid rgba(94, 234, 212, 0.35);
+      color: #99F6E4;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .kiosk-live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #2DD4BF;
+      animation: pulseDot 2.2s infinite;
     }
     .kiosk-brand h1 {
-      font-size: 1.3rem;
+      font-size: 1.42rem;
       font-weight: 800;
-      margin: 0 0 2px;
+      margin: 0 0 3px;
       color: #FFFFFF;
+      letter-spacing: -0.02em;
     }
-    .kiosk-brand p {
+    .kiosk-greeting-sub {
       margin: 0;
-      font-size: 0.82rem;
-      color: rgba(255, 255, 255, 0.8);
+      font-size: 0.86rem;
+      color: rgba(255, 255, 255, 0.84);
+      font-weight: 500;
     }
-    .kiosk-clock-box {
+
+    .kiosk-clock-card {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(8px);
+      border-radius: 14px;
+      padding: 10px 18px;
       text-align: right;
+      position: relative;
+      z-index: 1;
     }
     .kiosk-clock {
-      font-size: 1.85rem;
+      font-size: 1.95rem;
       font-weight: 800;
       letter-spacing: 0.04em;
       font-variant-numeric: tabular-nums;
       line-height: 1.1;
       color: #5EEAD4;
     }
-    .kiosk-date {
-      font-size: 0.82rem;
-      color: rgba(255, 255, 255, 0.85);
-      font-weight: 500;
+    .kiosk-clock .clock-colon {
+      transition: opacity 220ms ease;
     }
+    .kiosk-date {
+      font-size: 0.8rem;
+      color: rgba(255, 255, 255, 0.86);
+      font-weight: 500;
+      margin-top: 2px;
+    }
+    .kiosk-header-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      position: relative;
+      z-index: 1;
+    }
+    .kiosk-header-btn {
+      border-radius: 10px !important;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 5px 12px;
+      transition: transform 180ms ease, background 180ms ease;
+    }
+    .kiosk-header-btn:hover { transform: translateY(-1px); }
+
+    /* KPI Strip with Hover Elevation & Accent Top Border */
     .kiosk-kpi-row {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 14px;
-      margin-bottom: 18px;
+      margin-bottom: 20px;
     }
     @media (max-width: 767px) {
       .kiosk-kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .kiosk-clock-box { text-align: left; }
+      .kiosk-clock-card { text-align: left; }
     }
     .kiosk-kpi {
       background: var(--sgs-surface);
       border: 1px solid var(--sgs-border);
-      border-radius: 14px;
-      padding: 14px 18px;
+      border-radius: 16px;
+      padding: 16px 18px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      box-shadow: var(--sgs-shadow-xs);
+      gap: 12px;
+      box-shadow: var(--sgs-shadow-sm);
+      position: relative;
+      overflow: hidden;
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, border-color 220ms ease;
     }
+    .kiosk-kpi::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+    }
+    .kiosk-kpi.kpi-blue::before  { background: #3B82F6; }
+    .kiosk-kpi.kpi-green::before { background: #16A34A; }
+    .kiosk-kpi.kpi-teal::before  { background: #14B8A6; }
+    .kiosk-kpi.kpi-amber::before { background: #F59E0B; }
+    .kiosk-kpi:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--sgs-shadow-md);
+      border-color: var(--sgs-border-strong);
+    }
+    .kiosk-kpi-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+      transition: transform 220ms ease;
+    }
+    .kiosk-kpi:hover .kiosk-kpi-icon { transform: scale(1.08); }
+    .kiosk-kpi.kpi-blue  .kiosk-kpi-icon { background: rgba(59, 130, 246, 0.12); color: #2563EB; }
+    .kiosk-kpi.kpi-green .kiosk-kpi-icon { background: rgba(22, 163, 74, 0.12);  color: #16A34A; }
+    .kiosk-kpi.kpi-teal  .kiosk-kpi-icon { background: rgba(20, 184, 166, 0.14); color: #0D9488; }
+    .kiosk-kpi.kpi-amber .kiosk-kpi-icon { background: rgba(245, 158, 11, 0.14); color: #D97706; }
+
     .kiosk-kpi .k-label {
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.05em;
       color: var(--sgs-text-secondary);
+      margin-bottom: 2px;
     }
     .kiosk-kpi .k-val {
-      font-size: 1.55rem;
+      font-size: 1.65rem;
       font-weight: 800;
       color: var(--sgs-text);
       font-variant-numeric: tabular-nums;
+      line-height: 1.1;
     }
+
+    /* Elevated Cards */
+    .kiosk-card {
+      border-radius: 18px !important;
+      border: 1px solid var(--sgs-border) !important;
+      box-shadow: var(--sgs-shadow-sm) !important;
+      overflow: hidden;
+      transition: box-shadow 240ms ease;
+    }
+    .kiosk-card:hover {
+      box-shadow: var(--sgs-shadow-md) !important;
+    }
+
+    /* Alert Toast Entrance */
+    .kiosk-feedback-banner {
+      border-radius: 14px;
+      padding: 14px 18px;
+      animation: badgeBounceIn 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Tactile Check-In / Check-Out Action Buttons */
     .kiosk-action-btn {
-      height: 50px;
+      height: 52px;
       font-size: 0.96rem;
       font-weight: 700;
       border-radius: 12px !important;
+      position: relative;
+      overflow: hidden;
+      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
     }
-    .kiosk-navy-head th {
-      background: #14243A !important;
-      color: #FFFFFF !important;
-      font-size: 0.72rem !important;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      border: none !important;
+    .kiosk-action-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(20, 36, 58, 0.16);
     }
-    .staff-autocomplete-wrap {
+    .kiosk-action-btn:active {
+      transform: translateY(0) scale(0.985);
+    }
+
+    /* Input Focus Polish */
+    .kiosk-input-wrap {
       position: relative;
     }
+    .kiosk-pwd-toggle {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      color: var(--sgs-text-muted);
+      padding: 5px 8px;
+      cursor: pointer;
+      border-radius: 6px;
+    }
+    .kiosk-pwd-toggle:hover { color: var(--sgs-navy); }
+
+    /* Autocomplete Dropdown */
+    .staff-autocomplete-wrap { position: relative; }
     .staff-suggest-menu {
       position: absolute;
-      top: calc(100% + 4px);
-      left: 0;
-      right: 0;
+      top: calc(100% + 5px);
+      left: 0; right: 0;
       background: var(--sgs-surface);
       border: 1px solid var(--sgs-border-strong);
       border-radius: 12px;
@@ -147,6 +385,7 @@
       overflow-y: auto;
       z-index: 1050;
       display: none;
+      animation: popIn 160ms ease-out;
     }
     .staff-suggest-item {
       padding: 10px 14px;
@@ -156,12 +395,13 @@
       justify-content: space-between;
       gap: 8px;
       border-bottom: 1px solid var(--sgs-border);
-      transition: background 120ms ease;
+      transition: background 120ms ease, padding-left 120ms ease;
     }
     .staff-suggest-item:last-child { border-bottom: none; }
     .staff-suggest-item:hover,
     .staff-suggest-item.active {
       background: var(--sgs-teal-soft);
+      padding-left: 18px;
     }
     .staff-selected-chip {
       display: none;
@@ -169,14 +409,52 @@
       justify-content: space-between;
       gap: 8px;
       margin-top: 8px;
-      padding: 7px 12px;
+      padding: 8px 13px;
       border-radius: 10px;
       background: var(--sgs-teal-soft);
       border: 1px solid var(--sgs-teal);
       font-size: 0.82rem;
       font-weight: 600;
       color: var(--sgs-navy);
+      animation: badgeBounceIn 240ms ease;
     }
+
+    /* Register Table */
+    .kiosk-navy-head th {
+      background: #14243A !important;
+      color: #FFFFFF !important;
+      font-size: 0.72rem !important;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border: none !important;
+      padding: 12px 14px !important;
+    }
+    .kiosk-log-row {
+      transition: background 160ms ease, transform 160ms ease;
+    }
+    .kiosk-log-row:hover {
+      background: rgba(20, 184, 166, 0.06) !important;
+    }
+    .kiosk-avatar-dot {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #14243A, #1D3557);
+      color: #FFFFFF;
+      font-size: 0.72rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Dark Mode Polish */
+    [data-theme="dark"] .kiosk-kpi {
+      background: #111B2E;
+      border-color: #1F2E46;
+    }
+    [data-theme="dark"] .kiosk-kpi .k-val { color: #F1F5F9; }
     [data-theme="dark"] .staff-suggest-menu {
       background: #111B2E;
       border-color: #2A3C58;
@@ -185,50 +463,69 @@
       border-color: #1F2E46;
       color: #F1F5F9;
     }
-    [data-theme="dark"] .staff-selected-chip {
-      color: #5EEAD4;
-    }
-    [data-theme="dark"] .kiosk-kpi {
-      background: #111B2E;
-      border-color: #1F2E46;
-    }
-    [data-theme="dark"] .kiosk-kpi .k-val {
-      color: #F1F5F9;
+    [data-theme="dark"] .staff-selected-chip { color: #5EEAD4; }
+    [data-theme="dark"] .kiosk-pwd-toggle:hover { color: #5EEAD4; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+      .anim-in { opacity: 1 !important; }
     }
     @media print {
-      .no-print { display: none !important; }
+      .no-print, .kiosk-ambient { display: none !important; }
       body { background: #FFFFFF !important; padding: 0 !important; }
+      .anim-in { opacity: 1 !important; animation: none !important; }
     }
   </style>
 </head>
 <body>
+  <!-- Soft Ambient Glow -->
+  <div class="kiosk-ambient" aria-hidden="true">
+    <div class="kiosk-orb kiosk-orb-1"></div>
+    <div class="kiosk-orb kiosk-orb-2"></div>
+  </div>
+
   <div class="kiosk-container">
-    <!-- Top Reception Header -->
-    <div class="kiosk-topbar">
+    <!-- Welcoming Executive Reception Banner -->
+    <div class="kiosk-topbar anim-in">
       <div class="kiosk-brand">
-        <img src="{% static 'img/logo.jpeg' %}" alt="JASS Logo">
+        <div class="kiosk-logo-wrap">
+          <img src="{% static 'img/logo.jpeg' %}" alt="JASS Logo">
+        </div>
         <div>
-          <span class="badge badge-info mb-1" style="font-size: 0.68rem; letter-spacing: 0.05em;">DIGITAL RECEPTION REGISTER</span>
-          <h1>Staff Check-In &amp; Check-Out Desk</h1>
-          <p>Juba Adventist Secondary School (JASS) &middot; Late cutoff: {{ late_cutoff }}</p>
+          <div class="kiosk-status-pill">
+            <span class="kiosk-live-dot"></span>
+            <span>DIGITAL RECEPTION REGISTER &middot; LIVE</span>
+          </div>
+          <h1 id="welcomeGreeting">Welcome to Juba Adventist Secondary School</h1>
+          <p class="kiosk-greeting-sub">
+            Staff, DOS &amp; Bursar Check-In / Check-Out Register &middot; Punctuality cutoff: <strong>{{ late_cutoff }}</strong>
+          </p>
         </div>
       </div>
 
       <div class="d-flex flex-wrap align-items-center" style="gap: 14px;">
-        <div class="kiosk-clock-box">
-          <div class="kiosk-clock" id="liveReceptionClock">--:--:--</div>
+        <div class="kiosk-clock-card">
+          <div class="kiosk-clock" id="liveReceptionClock">--<span class="clock-colon">:</span>--<span class="clock-colon">:</span>--</div>
           <div class="kiosk-date">{{ today|date:"l, F d, Y" }}</div>
         </div>
-        <div class="d-flex flex-column no-print" style="gap: 6px;">
-          <button type="button" onclick="window.print()" class="btn btn-sm btn-outline-light">
-            <i class="fas fa-print mr-1"></i> Print Register
-          </button>
+        <div class="kiosk-header-actions no-print">
+          <div class="d-flex" style="gap: 6px;">
+            <button type="button" id="kioskThemeToggle" class="btn btn-sm btn-outline-light kiosk-header-btn" title="Toggle Dark / Light Mode">
+              <i class="fas fa-moon" id="kioskThemeIcon"></i>
+            </button>
+            <button type="button" onclick="window.print()" class="btn btn-sm btn-outline-light kiosk-header-btn">
+              <i class="fas fa-print mr-1"></i> Print
+            </button>
+          </div>
           {% if is_admin_desk %}
-          <a href="{% url 'admin_reception_attendance' %}" class="btn btn-sm btn-info">
+          <a href="{% url 'admin_reception_attendance' %}" class="btn btn-sm btn-info kiosk-header-btn">
             <i class="fas fa-clipboard-list mr-1"></i> Admin Logs
           </a>
           {% else %}
-          <a href="{% url 'login_page' %}" class="btn btn-sm btn-outline-light">
+          <a href="{% url 'login_page' %}" class="btn btn-sm btn-outline-light kiosk-header-btn">
             <i class="fas fa-sign-in-alt mr-1"></i> Portal Login
           </a>
           {% endif %}
@@ -236,46 +533,46 @@
       </div>
     </div>
 
-    <!-- Live Daily KPI Strip -->
+    <!-- Animated Daily KPI Strip -->
     <div class="kiosk-kpi-row">
-      <div class="kiosk-kpi">
+      <div class="kiosk-kpi kpi-blue anim-in anim-d1">
         <div>
           <div class="k-label">Checked In Today</div>
-          <div class="k-val text-primary">{{ checked_in_count }}</div>
+          <div class="k-val text-primary js-countup" data-target="{{ checked_in_count }}">{{ checked_in_count }}</div>
         </div>
-        <i class="fas fa-sign-in-alt fa-lg text-primary"></i>
+        <div class="kiosk-kpi-icon"><i class="fas fa-sign-in-alt"></i></div>
       </div>
-      <div class="kiosk-kpi">
+      <div class="kiosk-kpi kpi-green anim-in anim-d2">
         <div>
           <div class="k-label">Currently On Campus</div>
-          <div class="k-val text-success">{{ on_campus_count }}</div>
+          <div class="k-val text-success js-countup" data-target="{{ on_campus_count }}">{{ on_campus_count }}</div>
         </div>
-        <i class="fas fa-building fa-lg text-success"></i>
+        <div class="kiosk-kpi-icon"><i class="fas fa-building"></i></div>
       </div>
-      <div class="kiosk-kpi">
+      <div class="kiosk-kpi kpi-teal anim-in anim-d3">
         <div>
           <div class="k-label">Checked Out</div>
-          <div class="k-val text-info">{{ checked_out_count }}</div>
+          <div class="k-val text-info js-countup" data-target="{{ checked_out_count }}">{{ checked_out_count }}</div>
         </div>
-        <i class="fas fa-sign-out-alt fa-lg text-info"></i>
+        <div class="kiosk-kpi-icon"><i class="fas fa-sign-out-alt"></i></div>
       </div>
-      <div class="kiosk-kpi">
+      <div class="kiosk-kpi kpi-amber anim-in anim-d4">
         <div>
           <div class="k-label">Late Arrivals</div>
-          <div class="k-val text-warning">{{ late_count }}</div>
+          <div class="k-val text-warning js-countup" data-target="{{ late_count }}">{{ late_count }}</div>
         </div>
-        <i class="fas fa-clock fa-lg text-warning"></i>
+        <div class="kiosk-kpi-icon"><i class="fas fa-clock"></i></div>
       </div>
     </div>
 
     {% if feedback_success %}
-    <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+    <div class="alert alert-success alert-dismissible fade show shadow-sm kiosk-feedback-banner" role="alert">
       <i class="fas fa-check-circle mr-2"></i><strong>{{ feedback_success }}</strong>
       <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
     </div>
     {% endif %}
     {% if feedback_error %}
-    <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+    <div class="alert alert-danger alert-dismissible fade show shadow-sm kiosk-feedback-banner" role="alert">
       <i class="fas fa-exclamation-triangle mr-2"></i><strong>{{ feedback_error }}</strong>
       <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
     </div>
@@ -283,17 +580,18 @@
 
     <div class="row">
       <!-- Left: Sign-In / Sign-Out Terminal -->
-      <div class="col-lg-5 mb-3 no-print">
-        <div class="card">
-          <div class="card-header bg-gradient-navy">
+      <div class="col-lg-5 mb-3 no-print anim-in anim-d5">
+        <div class="card kiosk-card">
+          <div class="card-header bg-gradient-navy d-flex justify-content-between align-items-center">
             <h3 class="card-title mb-0"><i class="fas fa-id-badge mr-2"></i> Sign In / Sign Out at Reception</h3>
+            <span class="badge badge-info" style="font-size: 0.68rem;">Fast Check-In</span>
           </div>
-          <form method="post">
+          <form method="post" id="receptionKioskForm">
             {% csrf_token %}
             <input type="hidden" name="mode" value="{% if is_admin_desk %}desk{% else %}self{% endif %}">
             <div class="card-body">
               <p class="small text-muted mb-3">
-                Replaces the paper reception record book. Teaching Staff sign-ins are sent to <strong>Admin &amp; DOS</strong>; DOS and Bursar sign-ins are sent to <strong>Admin</strong>.
+                Welcome! Type your name or select it below to record your arrival or departure. Teaching Staff logs go to <strong>Admin &amp; DOS</strong>; DOS &amp; Bursar logs go to <strong>Admin</strong>.
               </p>
 
               <div class="form-group">
@@ -332,9 +630,14 @@
 
               {% if not is_admin_desk %}
               <div class="form-group">
-                <label class="font-weight-bold small">Password Verification *</label>
-                <input type="password" name="password" class="form-control" placeholder="Enter your account password" autocomplete="current-password" required>
-                <small class="text-muted">Prevents proxy sign-ins and verifies exact arrival/departure time.</small>
+                <label class="font-weight-bold small" for="receptionPasswordInput">Password Verification *</label>
+                <div class="kiosk-input-wrap">
+                  <input type="password" name="password" id="receptionPasswordInput" class="form-control" style="padding-right: 40px;" placeholder="Enter your account password" autocomplete="current-password" required>
+                  <button type="button" id="toggleReceptionPwd" class="kiosk-pwd-toggle" aria-label="Show password">
+                    <i class="far fa-eye"></i>
+                  </button>
+                </div>
+                <small class="text-muted">Prevents proxy sign-ins and records your exact verified time.</small>
               </div>
               {% else %}
               <div class="alert alert-info py-2 px-3 small mb-3">
@@ -343,8 +646,8 @@
               {% endif %}
 
               <div class="form-group mb-3">
-                <label class="font-weight-bold small">Note / Duty Remark <small class="text-muted">(Optional)</small></label>
-                <input type="text" name="notes" class="form-control" placeholder="e.g. Morning assembly duty, field trip, official errand...">
+                <label class="font-weight-bold small" for="receptionNoteInput">Note / Duty Remark <small class="text-muted">(Optional)</small></label>
+                <input type="text" name="notes" id="receptionNoteInput" class="form-control" placeholder="e.g. Morning assembly duty, field trip, official errand...">
               </div>
 
               <div class="row">
@@ -365,17 +668,22 @@
       </div>
 
       <!-- Right: Today's Live Digital Sign-In Register -->
-      <div class="col-lg-7 mb-3">
-        <div class="card">
-          <div class="card-header bg-gradient-teal d-flex flex-wrap justify-content-between align-items-center" style="gap:8px;">
-            <h3 class="card-title mb-0"><i class="fas fa-book-open mr-2"></i> Today's Reception Attendance Book</h3>
-            <span class="badge badge-light text-dark">{{ today|date:"M d, Y" }}</span>
+      <div class="col-lg-7 mb-3 anim-in anim-d6">
+        <div class="card kiosk-card">
+          <div class="card-header bg-gradient-teal d-flex flex-wrap justify-content-between align-items-center" style="gap: 10px;">
+            <div class="d-flex align-items-center" style="gap: 8px;">
+              <h3 class="card-title mb-0"><i class="fas fa-book-open mr-2"></i> Today's Reception Attendance Book</h3>
+              <span class="badge badge-light text-dark">{{ today|date:"M d, Y" }}</span>
+            </div>
+            <div class="no-print" style="min-width: 185px;">
+              <input type="search" id="todayBookFilter" class="form-control form-control-sm" placeholder="Filter today's book...">
+            </div>
           </div>
           <div class="card-body table-responsive p-0">
-            <table class="table table-hover mb-0">
+            <table class="table table-hover mb-0" id="todayReceptionTable">
               <thead class="kiosk-navy-head">
                 <tr>
-                  <th>Name</th>
+                  <th>Staff Member</th>
                   <th>Role</th>
                   <th>Check-In</th>
                   <th>Check-Out</th>
@@ -385,8 +693,18 @@
               </thead>
               <tbody>
                 {% for rec in today_logs %}
-                <tr>
-                  <td class="font-weight-bold">{{ rec.user.get_full_name }}</td>
+                <tr class="kiosk-log-row">
+                  <td>
+                    <div class="d-flex align-items-center" style="gap: 10px;">
+                      <span class="kiosk-avatar-dot">
+                        {{ rec.user.first_name|slice:":1"|upper }}{{ rec.user.last_name|slice:":1"|upper }}
+                      </span>
+                      <div>
+                        <div class="font-weight-bold">{{ rec.user.get_full_name }}</div>
+                        {% if rec.notes %}<div class="text-muted" style="font-size: 0.72rem;">{{ rec.notes }}</div>{% endif %}
+                      </div>
+                    </div>
+                  </td>
                   <td><span class="badge badge-secondary">{{ rec.get_role_snapshot_display }}</span></td>
                   <td class="font-weight-bold text-success">{{ rec.check_in_time|time:"H:i"|default:"—" }}</td>
                   <td class="font-weight-bold text-primary">{{ rec.check_out_time|time:"H:i"|default:"On Campus" }}</td>
@@ -397,13 +715,14 @@
                     <span class="badge badge-success">On Time</span>
                     {% endif %}
                   </td>
-                  <td>{{ rec.duration_display }}</td>
+                  <td class="font-weight-bold">{{ rec.duration_display }}</td>
                 </tr>
                 {% empty %}
                 <tr>
                   <td colspan="6" class="text-center py-5 text-muted">
-                    <i class="fas fa-book-open fa-2x mb-2 d-block text-info"></i>
-                    No check-ins recorded at reception yet today.
+                    <i class="fas fa-sun fa-2x mb-2 d-block text-info"></i>
+                    <div class="font-weight-bold text-dark mb-1">Ready for Today's Arrivals</div>
+                    <small>No check-ins recorded at reception yet today.</small>
                   </td>
                 </tr>
                 {% endfor %}
@@ -419,18 +738,70 @@
   <script src="{% static 'plugins/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
   <script>
     (function () {
-      function tick() {
+      // 1. Live Welcoming Greeting + Smooth Ticking Clock
+      function updateClockAndGreeting() {
         var now = new Date();
-        var hh = String(now.getHours()).padStart(2, "0");
+        var hr = now.getHours();
+        var hh = String(hr).padStart(2, "0");
         var mm = String(now.getMinutes()).padStart(2, "0");
         var ss = String(now.getSeconds()).padStart(2, "0");
-        var el = document.getElementById("liveReceptionClock");
-        if (el) el.textContent = hh + ":" + mm + ":" + ss;
+        var colonOpacity = (now.getSeconds() % 2 === 0) ? "1" : "0.45";
+        var clockEl = document.getElementById("liveReceptionClock");
+        if (clockEl) {
+          clockEl.innerHTML =
+            hh + '<span class="clock-colon" style="opacity:' + colonOpacity + '">:</span>' +
+            mm + '<span class="clock-colon" style="opacity:' + colonOpacity + '">:</span>' + ss;
+        }
+        var greetEl = document.getElementById("welcomeGreeting");
+        if (greetEl) {
+          var greet = hr < 12 ? "Good Morning" : (hr < 17 ? "Good Afternoon" : "Good Evening");
+          greetEl.textContent = greet + " — Welcome to JASS Reception";
+        }
       }
-      tick();
-      setInterval(tick, 1000);
+      updateClockAndGreeting();
+      setInterval(updateClockAndGreeting, 1000);
 
-      // Instant Type-Name Search + Dropdown Sync for Reception Kiosk
+      // 2. Smooth KPI Count-Up Animation
+      document.querySelectorAll(".js-countup").forEach(function (el) {
+        var target = parseInt(el.getAttribute("data-target"), 10) || 0;
+        if (target <= 0) return;
+        var duration = 550;
+        var start = performance.now();
+        function step(now) {
+          var progress = Math.min((now - start) / duration, 1);
+          var eased = 1 - Math.pow(1 - progress, 3);
+          el.textContent = Math.round(eased * target);
+          if (progress < 1) requestAnimationFrame(step);
+        }
+        el.textContent = "0";
+        requestAnimationFrame(step);
+      });
+
+      // 3. Dark / Light Theme Switch
+      var themeBtn = document.getElementById("kioskThemeToggle");
+      var themeIcon = document.getElementById("kioskThemeIcon");
+      function syncTheme(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+        try { localStorage.setItem("sgs-theme", theme); } catch (e) {}
+        if (themeIcon) themeIcon.className = theme === "dark" ? "fas fa-sun" : "fas fa-moon";
+      }
+      syncTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
+      if (themeBtn) {
+        themeBtn.addEventListener("click", function () {
+          var cur = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+          syncTheme(cur === "dark" ? "light" : "dark");
+        });
+      }
+
+      // 4. Password Visibility Toggle
+      $("#toggleReceptionPwd").on("click", function () {
+        var $pwd = $("#receptionPasswordInput");
+        var isPwd = $pwd.attr("type") === "password";
+        $pwd.attr("type", isPwd ? "text" : "password");
+        $(this).find("i").attr("class", isPwd ? "far fa-eye-slash" : "far fa-eye");
+      });
+
+      // 5. Instant Type-Name Search + Dropdown Sync
       var $search = $("#receptionStaffSearch");
       var $select = $("#receptionUserSelect");
       var $menu = $("#receptionSuggestMenu");
@@ -539,6 +910,14 @@
         if (!$(e.target).closest(".staff-autocomplete-wrap").length) {
           $menu.hide();
         }
+      });
+
+      // 6. Live Filter on Today's Reception Book
+      $("#todayBookFilter").on("input", function () {
+        var q = $(this).val().toLowerCase().trim();
+        $("#todayReceptionTable tbody tr.kiosk-log-row").each(function () {
+          $(this).toggle($(this).text().toLowerCase().indexOf(q) !== -1);
+        });
       });
     })();
   </script>
