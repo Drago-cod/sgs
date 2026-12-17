@@ -1,0 +1,189 @@
+{% extends 'main_app/base.html' %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+
+{% block custom_css %}
+<style>
+@media print {
+  .main-sidebar, .main-header, .main-footer, .no-print, .content-header { display: none !important; }
+  .content-wrapper { margin-left: 0 !important; background: #FFFFFF !important; }
+}
+</style>
+{% endblock custom_css %}
+
+{% block content %}
+<section class="content">
+  <div class="container-fluid">
+    <!-- Filter & Kiosk Launch Bar -->
+    <div class="card mb-3 no-print">
+      <div class="card-header d-flex flex-wrap justify-content-between align-items-center" style="gap:8px;">
+        <h3 class="card-title mb-0"><i class="fas fa-door-open mr-2"></i> Reception Sign-In &amp; Sign-Out Register (Admin)</h3>
+        <div class="d-flex flex-wrap" style="gap:8px;">
+          <a href="{% url 'reception_attendance_kiosk' %}" class="btn btn-info btn-sm">
+            <i class="fas fa-tablet-alt mr-1"></i> Open Reception Desk Kiosk
+          </a>
+          <button type="button" onclick="window.print()" class="btn btn-primary btn-sm">
+            <i class="fas fa-print mr-1"></i> Print Register
+          </button>
+        </div>
+      </div>
+      <div class="card-body">
+        <form method="get" class="row align-items-end">
+          <div class="col-md-3 mb-2">
+            <label class="small font-weight-bold mb-1">Date</label>
+            <input type="date" name="date" value="{{ selected_date|date:'Y-m-d' }}" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-3 mb-2">
+            <label class="small font-weight-bold mb-1">Personnel Group</label>
+            <select name="group" class="form-control form-control-sm">
+              <option value="ALL" {% if role_group == 'ALL' %}selected{% endif %}>All (Staff, DOS &amp; Bursar)</option>
+              <option value="STAFF" {% if role_group == 'STAFF' %}selected{% endif %}>Teaching Staff Only</option>
+              <option value="LEADERSHIP" {% if role_group == 'LEADERSHIP' %}selected{% endif %}>DOS &amp; Bursar Only</option>
+              <option value="4" {% if role_group == '4' %}selected{% endif %}>Director of Studies (DOS)</option>
+              <option value="5" {% if role_group == '5' %}selected{% endif %}>Bursar / Accountant</option>
+            </select>
+          </div>
+          <div class="col-md-4 mb-2">
+            <label class="small font-weight-bold mb-1">Specific Person</label>
+            <select name="user" class="form-control form-control-sm">
+              <option value="">All Personnel</option>
+              {% for u in all_personnel %}
+              <option value="{{ u.id }}" {% if selected_user_id == u.id|stringformat:"s" %}selected{% endif %}>
+                {{ u.get_full_name }} ({{ u.get_user_type_display }})
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-2 mb-2 d-flex" style="gap:6px;">
+            <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Filter</button>
+            <a href="{% url 'admin_reception_attendance' %}" class="btn btn-outline-secondary btn-sm">Reset</a>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Official Printable Reception Register -->
+    <div class="card p-4 mb-4">
+      {% include "main_app/document_header.html" with doc_title="Reception Staff, DOS & Bursar Attendance Register" doc_subtitle="Date: "|add:selected_date|date:"F d, Y" %}
+
+      <div class="row mb-3">
+        <div class="col-md-3 col-6 mb-2">
+          <div class="card p-3 text-center">
+            <small class="text-muted">Checked In</small>
+            <h4 class="font-weight-bold text-primary mb-0">{{ total_checked_in }}</h4>
+          </div>
+        </div>
+        <div class="col-md-3 col-6 mb-2">
+          <div class="card p-3 text-center">
+            <small class="text-muted">Checked Out</small>
+            <h4 class="font-weight-bold text-success mb-0">{{ total_checked_out }}</h4>
+          </div>
+        </div>
+        <div class="col-md-3 col-6 mb-2">
+          <div class="card p-3 text-center">
+            <small class="text-muted">Late Arrivals</small>
+            <h4 class="font-weight-bold text-warning mb-0">{{ total_late }}</h4>
+          </div>
+        </div>
+        <div class="col-md-3 col-6 mb-2">
+          <div class="card p-3 text-center">
+            <small class="text-muted">DOS &amp; Bursar Logs</small>
+            <h4 class="font-weight-bold text-info mb-0">{{ dos_bursar_count }}</h4>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-bordered table-hover mb-0">
+          <thead class="thead-light">
+            <tr>
+              <th>Full Name</th>
+              <th>Role</th>
+              <th>Check-In Time</th>
+              <th>Check-Out Time</th>
+              <th>Punctuality</th>
+              <th>Duration</th>
+              <th>Routed To</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for rec in logs %}
+            <tr>
+              <td class="font-weight-bold">{{ rec.user.get_full_name }}</td>
+              <td>
+                <span class="badge {% if rec.role_snapshot == '4' %}badge-primary{% elif rec.role_snapshot == '5' %}badge-success{% else %}badge-secondary{% endif %}">
+                  {{ rec.get_role_snapshot_display }}
+                </span>
+              </td>
+              <td class="font-weight-bold text-success">{{ rec.check_in_time|time:"H:i"|default:"—" }}</td>
+              <td class="font-weight-bold text-primary">{{ rec.check_out_time|time:"H:i"|default:"Still On Campus" }}</td>
+              <td>
+                {% if rec.status == 'LATE' %}
+                <span class="badge badge-warning text-dark">Late</span>
+                {% else %}
+                <span class="badge badge-success">On Time</span>
+                {% endif %}
+              </td>
+              <td>{{ rec.duration_display }}</td>
+              <td>
+                {% if rec.sent_to_dos %}
+                <span class="badge badge-info">Admin &amp; DOS</span>
+                {% else %}
+                <span class="badge badge-dark">Admin Only</span>
+                {% endif %}
+              </td>
+              <td class="small text-muted">{{ rec.notes|default:"—" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="8" class="text-center py-4 text-muted">No reception sign-ins recorded for {{ selected_date|date:"M d, Y" }}.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Recent Reception Log History -->
+    <div class="card no-print">
+      <div class="card-header">
+        <h3 class="card-title mb-0"><i class="fas fa-history mr-2"></i> Recent Reception Log History (All Personnel)</h3>
+      </div>
+      <div class="card-body table-responsive p-0">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Name</th>
+              <th>Role</th>
+              <th>Check-In</th>
+              <th>Check-Out</th>
+              <th>Status</th>
+              <th>Duration</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for rec in recent_history %}
+            <tr>
+              <td>{{ rec.date|date:"M d, Y" }}</td>
+              <td class="font-weight-bold">{{ rec.user.get_full_name }}</td>
+              <td>{{ rec.get_role_snapshot_display }}</td>
+              <td class="text-success font-weight-bold">{{ rec.check_in_time|time:"H:i"|default:"—" }}</td>
+              <td class="text-primary font-weight-bold">{{ rec.check_out_time|time:"H:i"|default:"On Campus" }}</td>
+              <td>
+                {% if rec.status == 'LATE' %}
+                <span class="badge badge-warning text-dark">Late</span>
+                {% else %}
+                <span class="badge badge-success">On Time</span>
+                {% endif %}
+              </td>
+              <td>{{ rec.duration_display }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7" class="text-center py-4 text-muted">No reception history yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock content %}

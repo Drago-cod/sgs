@@ -1,0 +1,356 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reception Staff Attendance Register — JASS Portal</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("sgs-theme");
+        if (saved === "dark" || saved === "light") {
+          document.documentElement.setAttribute("data-theme", saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'plugins/fontawesome-free/css/all.min.css' %}">
+  <link rel="stylesheet" href="{% static 'dist/css/adminlte.min.css' %}">
+  <link rel="stylesheet" href="{% static 'dist/css/enterprise-theme.css' %}">
+  <style>
+    body {
+      min-height: 100vh;
+      background: var(--sgs-bg) !important;
+      padding: 20px 16px 36px;
+    }
+    .kiosk-container {
+      max-width: 1220px;
+      margin: 0 auto;
+    }
+    .kiosk-topbar {
+      background: linear-gradient(135deg, #14243A 0%, #1D3557 100%);
+      color: #FFFFFF;
+      border-radius: 18px;
+      padding: 20px 26px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: var(--sgs-shadow-md);
+      margin-bottom: 18px;
+    }
+    .kiosk-brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .kiosk-brand img {
+      width: 58px;
+      height: 58px;
+      border-radius: 12px;
+      object-fit: cover;
+      background: #FFFFFF;
+      padding: 3px;
+    }
+    .kiosk-brand h1 {
+      font-size: 1.3rem;
+      font-weight: 800;
+      margin: 0 0 2px;
+      color: #FFFFFF;
+    }
+    .kiosk-brand p {
+      margin: 0;
+      font-size: 0.82rem;
+      color: rgba(255, 255, 255, 0.8);
+    }
+    .kiosk-clock-box {
+      text-align: right;
+    }
+    .kiosk-clock {
+      font-size: 1.85rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+      color: #5EEAD4;
+    }
+    .kiosk-date {
+      font-size: 0.82rem;
+      color: rgba(255, 255, 255, 0.85);
+      font-weight: 500;
+    }
+    .kiosk-kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 767px) {
+      .kiosk-kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kiosk-clock-box { text-align: left; }
+    }
+    .kiosk-kpi {
+      background: var(--sgs-surface);
+      border: 1px solid var(--sgs-border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: var(--sgs-shadow-xs);
+    }
+    .kiosk-kpi .k-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--sgs-text-secondary);
+    }
+    .kiosk-kpi .k-val {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--sgs-text);
+      font-variant-numeric: tabular-nums;
+    }
+    .kiosk-action-btn {
+      height: 50px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      border-radius: 12px !important;
+    }
+    .kiosk-navy-head th {
+      background: #14243A !important;
+      color: #FFFFFF !important;
+      font-size: 0.72rem !important;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border: none !important;
+    }
+    [data-theme="dark"] .kiosk-kpi {
+      background: #111B2E;
+      border-color: #1F2E46;
+    }
+    [data-theme="dark"] .kiosk-kpi .k-val {
+      color: #F1F5F9;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #FFFFFF !important; padding: 0 !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="kiosk-container">
+    <!-- Top Reception Header -->
+    <div class="kiosk-topbar">
+      <div class="kiosk-brand">
+        <img src="{% static 'img/logo.jpeg' %}" alt="JASS Logo">
+        <div>
+          <span class="badge badge-info mb-1" style="font-size: 0.68rem; letter-spacing: 0.05em;">DIGITAL RECEPTION REGISTER</span>
+          <h1>Staff Check-In &amp; Check-Out Desk</h1>
+          <p>Juba Adventist Secondary School (JASS) &middot; Late cutoff: {{ late_cutoff }}</p>
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap align-items-center" style="gap: 14px;">
+        <div class="kiosk-clock-box">
+          <div class="kiosk-clock" id="liveReceptionClock">--:--:--</div>
+          <div class="kiosk-date">{{ today|date:"l, F d, Y" }}</div>
+        </div>
+        <div class="d-flex flex-column no-print" style="gap: 6px;">
+          <button type="button" onclick="window.print()" class="btn btn-sm btn-outline-light">
+            <i class="fas fa-print mr-1"></i> Print Register
+          </button>
+          {% if is_admin_desk %}
+          <a href="{% url 'admin_reception_attendance' %}" class="btn btn-sm btn-info">
+            <i class="fas fa-clipboard-list mr-1"></i> Admin Logs
+          </a>
+          {% else %}
+          <a href="{% url 'login_page' %}" class="btn btn-sm btn-outline-light">
+            <i class="fas fa-sign-in-alt mr-1"></i> Portal Login
+          </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Daily KPI Strip -->
+    <div class="kiosk-kpi-row">
+      <div class="kiosk-kpi">
+        <div>
+          <div class="k-label">Checked In Today</div>
+          <div class="k-val text-primary">{{ checked_in_count }}</div>
+        </div>
+        <i class="fas fa-sign-in-alt fa-lg text-primary"></i>
+      </div>
+      <div class="kiosk-kpi">
+        <div>
+          <div class="k-label">Currently On Campus</div>
+          <div class="k-val text-success">{{ on_campus_count }}</div>
+        </div>
+        <i class="fas fa-building fa-lg text-success"></i>
+      </div>
+      <div class="kiosk-kpi">
+        <div>
+          <div class="k-label">Checked Out</div>
+          <div class="k-val text-info">{{ checked_out_count }}</div>
+        </div>
+        <i class="fas fa-sign-out-alt fa-lg text-info"></i>
+      </div>
+      <div class="kiosk-kpi">
+        <div>
+          <div class="k-label">Late Arrivals</div>
+          <div class="k-val text-warning">{{ late_count }}</div>
+        </div>
+        <i class="fas fa-clock fa-lg text-warning"></i>
+      </div>
+    </div>
+
+    {% if feedback_success %}
+    <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+      <i class="fas fa-check-circle mr-2"></i><strong>{{ feedback_success }}</strong>
+      <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
+    </div>
+    {% endif %}
+    {% if feedback_error %}
+    <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+      <i class="fas fa-exclamation-triangle mr-2"></i><strong>{{ feedback_error }}</strong>
+      <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
+    </div>
+    {% endif %}
+
+    <div class="row">
+      <!-- Left: Sign-In / Sign-Out Terminal -->
+      <div class="col-lg-5 mb-3 no-print">
+        <div class="card">
+          <div class="card-header bg-gradient-navy">
+            <h3 class="card-title mb-0"><i class="fas fa-id-badge mr-2"></i> Sign In / Sign Out at Reception</h3>
+          </div>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="mode" value="{% if is_admin_desk %}desk{% else %}self{% endif %}">
+            <div class="card-body">
+              <p class="small text-muted mb-3">
+                Replaces the paper reception record book. Teaching Staff sign-ins are sent to <strong>Admin &amp; DOS</strong>; DOS and Bursar sign-ins are sent to <strong>Admin</strong>.
+              </p>
+
+              <div class="form-group">
+                <label class="font-weight-bold small">Select Staff / DOS / Bursar *</label>
+                <select name="user_id" id="receptionUserSelect" class="form-control" required>
+                  <option value="">— Select Your Name —</option>
+                  {% for u in eligible_users %}
+                  <option value="{{ u.id }}" data-email="{{ u.email }}">
+                    {{ u.get_full_name }} ({{ u.get_user_type_display }})
+                  </option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              {% if not is_admin_desk %}
+              <div class="form-group">
+                <label class="font-weight-bold small">Password Verification *</label>
+                <input type="password" name="password" class="form-control" placeholder="Enter your account password" autocomplete="current-password" required>
+                <small class="text-muted">Prevents proxy sign-ins and verifies exact arrival/departure time.</small>
+              </div>
+              {% else %}
+              <div class="alert alert-info py-2 px-3 small mb-3">
+                <i class="fas fa-user-shield mr-1"></i> <strong>Admin Reception Desk Mode Active:</strong> 1-tap check-in &amp; check-out enabled.
+              </div>
+              {% endif %}
+
+              <div class="form-group mb-3">
+                <label class="font-weight-bold small">Note / Duty Remark <small class="text-muted">(Optional)</small></label>
+                <input type="text" name="notes" class="form-control" placeholder="e.g. Morning assembly duty, field trip, official errand...">
+              </div>
+
+              <div class="row">
+                <div class="col-6 pr-1">
+                  <button type="submit" name="action" value="check_in" class="btn btn-success btn-block kiosk-action-btn">
+                    <i class="fas fa-sign-in-alt mr-1"></i> Check In
+                  </button>
+                </div>
+                <div class="col-6 pl-1">
+                  <button type="submit" name="action" value="check_out" class="btn btn-primary btn-block kiosk-action-btn">
+                    <i class="fas fa-sign-out-alt mr-1"></i> Check Out
+                  </button>
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Right: Today's Live Digital Sign-In Register -->
+      <div class="col-lg-7 mb-3">
+        <div class="card">
+          <div class="card-header bg-gradient-teal d-flex flex-wrap justify-content-between align-items-center" style="gap:8px;">
+            <h3 class="card-title mb-0"><i class="fas fa-book-open mr-2"></i> Today's Reception Attendance Book</h3>
+            <span class="badge badge-light text-dark">{{ today|date:"M d, Y" }}</span>
+          </div>
+          <div class="card-body table-responsive p-0">
+            <table class="table table-hover mb-0">
+              <thead class="kiosk-navy-head">
+                <tr>
+                  <th>Name</th>
+                  <th>Role</th>
+                  <th>Check-In</th>
+                  <th>Check-Out</th>
+                  <th>Status</th>
+                  <th>Duration</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for rec in today_logs %}
+                <tr>
+                  <td class="font-weight-bold">{{ rec.user.get_full_name }}</td>
+                  <td><span class="badge badge-secondary">{{ rec.get_role_snapshot_display }}</span></td>
+                  <td class="font-weight-bold text-success">{{ rec.check_in_time|time:"H:i"|default:"—" }}</td>
+                  <td class="font-weight-bold text-primary">{{ rec.check_out_time|time:"H:i"|default:"On Campus" }}</td>
+                  <td>
+                    {% if rec.status == 'LATE' %}
+                    <span class="badge badge-warning text-dark">Late</span>
+                    {% else %}
+                    <span class="badge badge-success">On Time</span>
+                    {% endif %}
+                  </td>
+                  <td>{{ rec.duration_display }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                  <td colspan="6" class="text-center py-5 text-muted">
+                    <i class="fas fa-book-open fa-2x mb-2 d-block text-info"></i>
+                    No check-ins recorded at reception yet today.
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="{% static 'plugins/jquery/jquery.min.js' %}"></script>
+  <script src="{% static 'plugins/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+  <script>
+    (function () {
+      function tick() {
+        var now = new Date();
+        var hh = String(now.getHours()).padStart(2, "0");
+        var mm = String(now.getMinutes()).padStart(2, "0");
+        var ss = String(now.getSeconds()).padStart(2, "0");
+        var el = document.getElementById("liveReceptionClock");
+        if (el) el.textContent = hh + ":" + mm + ":" + ss;
+      }
+      tick();
+      setInterval(tick, 1000);
+    })();
+  </script>
+</body>
+</html>
